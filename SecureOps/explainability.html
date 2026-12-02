@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Explainable AIOps</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0}
+header{background:#1e293b;padding:24px;border-bottom:1px solid #334155}
+header h1{color:#38bdf8;margin:0 0 8px}
+header p{color:#94a3b8;margin:0}
+.container{max-width:1100px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:#1e293b;border:1px solid #334155;padding:20px;border-radius:12px;margin-bottom:16px}
+h2,h3{color:#38bdf8}
+.metric{font-size:25px;font-weight:bold;margin:12px 0}
+button{background:#0284c7;color:white;border:0;border-radius:8px;padding:12px 16px;margin:5px;cursor:pointer;font-weight:bold}
+button:hover{background:#0369a1}
+select{background:#0b1220;color:white;padding:10px;border:1px solid #334155;border-radius:8px}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b1220;padding:14px;border-radius:8px}
+.log{background:#0b1220;padding:12px;border-radius:8px;max-height:200px;overflow:auto}
+.log div{padding:8px;border-bottom:1px solid #263449}
+.green{color:#4ade80}
+.yellow{color:#facc15}
+.red{color:#f87171}
+footer{text-align:center;padding:20px;color:#94a3b8}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>SecureOps</h1>
+<p>Explainable AIOps & Recommendation Engine</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Incident Analysis</h2>
+<p>This module uses predefined rules to explain synthetic system issues and provide suggested actions.</p>
+</div>
+
+<div class="card">
+<h3>Select a Scenario</h3>
+
+<select id="scenario">
+<option value="normal">Normal System</option>
+<option value="cpu">High CPU Usage</option>
+<option value="memory">High Memory Usage</option>
+<option value="network">Network Latency</option>
+<option value="combined">Combined System Issue</option>
+</select>
+
+<br><br>
+
+<button onclick="analyze()">Analyze Scenario</button>
+<button onclick="reset()">Reset</button>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>Severity</h3>
+<div class="metric" id="severity">--</div>
+</div>
+
+<div class="card">
+<h3>Detected Issue</h3>
+<div class="metric" id="issue">--</div>
+</div>
+
+<div class="card">
+<h3>Rule Triggered</h3>
+<div class="metric" id="rule">--</div>
+</div>
+
+</div>
+
+<div class="card">
+<h2>1. What Happened?</h2>
+<pre id="what">Waiting for analysis...</pre>
+</div>
+
+<div class="card">
+<h2>2. Why Was It Detected?</h2>
+<pre id="why">Waiting for analysis...</pre>
+</div>
+
+<div class="card">
+<h2>3. Probable Cause</h2>
+<pre id="cause">Waiting for analysis...</pre>
+</div>
+
+<div class="card">
+<h2>4. Recommended Action</h2>
+<pre id="recommendation">Waiting for analysis...</pre>
+</div>
+
+<div class="card">
+<h2>Metric Snapshot</h2>
+<pre id="metrics">No analysis yet.</pre>
+</div>
+
+<div class="card">
+<h2>Analysis Logs</h2>
+<div class="log" id="logs"></div>
+</div>
+
+</div>
+
+<footer>
+SecureOps | Explainable Rule-Based Analysis | Synthetic Demo
+</footer>
+
+<script>
+
+const $=id=>document.getElementById(id);
+
+function log(message){
+const d=document.createElement("div");
+d.textContent=new Date().toLocaleTimeString()+" - "+message;
+$("logs").prepend(d);
+}
+
+function analyze(){
+
+const scenario=$("scenario").value;
+
+let cpu=35;
+let memory=45;
+let latency=60;
+let severity="HEALTHY";
+let issue="No issue";
+let rule="Normal baseline";
+let what="";
+let why="";
+let cause="";
+let recommendation="";
+let css="green";
+
+if(scenario==="normal"){
+
+cpu=35;
+memory=45;
+latency=60;
+
+severity="HEALTHY";
+issue="Normal Operation";
+rule="Normal thresholds";
+what="System metrics are within the demo's normal operating range.";
+why="CPU, memory and latency do not exceed the configured demo thresholds.";
+cause="No abnormal condition was identified in this scenario.";
+recommendation="Continue monitoring the system.";
+css="green";
+
+}
+
+else if(scenario==="cpu"){
+
+cpu=94;
+memory=55;
+latency=90;
+
+severity="CRITICAL";
+issue="High CPU";
+rule="CPU >= 90%";
+what="CPU usage is unusually high in the simulated sample.";
+why="The CPU value is 94%, which exceeds the configured critical threshold of 90%.";
+cause="Possible causes include a heavy workload or resource-intensive process. The prototype does not verify the actual cause.";
+recommendation="Review workload activity, investigate resource usage and consider approved capacity adjustments.";
+css="red";
+
+}
+
+else if(scenario==="memory"){
+
+cpu=65;
+memory=93;
+latency=80;
+
+severity="CRITICAL";
+issue="High Memory";
+rule="Memory >= 90%";
+what="Memory usage is unusually high in the simulated sample.";
+why="Memory usage is 93%, which exceeds the configured critical threshold of 90%.";
+cause="Possible causes include increased workload or inefficient resource usage. The prototype does not verify the actual cause.";
+recommendation="Review memory usage, check application resource requirements and investigate potential memory inefficiencies.";
+css="red";
+
+}
+
+else if(scenario==="network"){
+
+cpu=50;
+memory=60;
+latency=270;
+
+severity="CRITICAL";
+issue="High Latency";
+rule="Latency >= 250 ms";
+what="Network response latency is high in the simulated sample.";
+why="Latency is 270 ms, which exceeds the configured critical threshold of 250 ms.";
+cause="Possible causes include network congestion or a slow service response. The prototype does not verify the actual cause.";
+recommendation="Review network performance, check service health and investigate potential congestion.";
+css="red";
+
+}
+
+else if(scenario==="combined"){
+
+cpu=95;
+memory=92;
+latency=280;
+
+severity="CRITICAL";
+issue="Combined Issue";
+rule="CPU, Memory & Latency";
+
+what="Multiple synthetic metrics exceed their critical thresholds.";
+why="CPU is 95%, memory is 92% and latency is 280 ms. All three exceed the demo's critical thresholds.";
+cause="The combined readings may indicate a resource-intensive workload and a network performance issue. The actual root cause is not verified.";
+recommendation="Investigate resource usage and network performance together. Review the affected service and use operator-approved corrective actions.";
+css="red";
+
+}
+
+$("severity").textContent=severity;
+$("severity").className="metric "+css;
+
+$("issue").textContent=issue;
+$("rule").textContent=rule;
+
+$("what").textContent=what;
+$("why").textContent=why;
+$("cause").textContent=cause;
+$("recommendation").textContent=recommendation;
+
+$("metrics").textContent=
+"CPU Usage: "+cpu+"%"+
+"\nMemory Usage: "+memory+"%"+
+"\nNetwork Latency: "+latency+" ms";
+
+log("Scenario analyzed: "+scenario);
+log("Severity: "+severity);
+log("Rule: "+rule);
+log("Recommendation generated.");
+}
+
+function reset(){
+
+$("severity").textContent="--";
+$("severity").className="metric";
+
+$("issue").textContent="--";
+$("rule").textContent="--";
+
+$("what").textContent="Waiting for analysis...";
+$("why").textContent="Waiting for analysis...";
+$("cause").textContent="Waiting for analysis...";
+$("recommendation").textContent="Waiting for analysis...";
+$("metrics").textContent="No analysis yet.";
+
+$("logs").innerHTML="";
+
+log("Analysis module reset.");
+}
+
+log("Explainability module initialized.");
+</script>
+
+</body>
+</html>

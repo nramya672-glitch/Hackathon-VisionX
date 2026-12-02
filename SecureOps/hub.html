@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps Unified Hub</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#0f172a;
+color:#e2e8f0;
+}
+
+.layout{
+display:flex;
+min-height:100vh;
+}
+
+.sidebar{
+width:260px;
+background:#111827;
+padding:20px;
+border-right:1px solid #334155;
+flex-shrink:0;
+}
+
+.sidebar h2{color:#38bdf8}
+
+.sidebar p{color:#94a3b8;font-size:13px}
+
+.sidebar button{
+display:block;
+width:100%;
+text-align:left;
+margin:7px 0;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#1e293b;
+color:white;
+cursor:pointer;
+}
+
+.sidebar button:hover{background:#0369a1}
+
+.sidebar button.active{background:#0284c7}
+
+.main{
+flex:1;
+min-width:0;
+display:flex;
+flex-direction:column;
+}
+
+.topbar{
+padding:20px;
+background:#1e293b;
+border-bottom:1px solid #334155;
+}
+
+.topbar h1{
+margin:0 0 8px;
+color:#38bdf8;
+}
+
+.topbar p{margin:0;color:#94a3b8}
+
+.status{
+padding:10px 15px;
+background:#0b1220;
+color:#94a3b8;
+font-size:13px;
+}
+
+.workspace{
+flex:1;
+padding:10px;
+}
+
+iframe{
+width:100%;
+height:calc(100vh - 145px);
+border:none;
+border-radius:10px;
+background:#0f172a;
+}
+
+@media(max-width:700px){
+.layout{flex-direction:column}
+.sidebar{width:100%;border-right:none}
+iframe{height:75vh}
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+
+<h2>SecureOps</h2>
+<p>AIOps Monitoring & Intelligence</p>
+
+<button class="active" onclick="loadPage('index.html',this,'Dashboard')">Dashboard</button>
+<button onclick="loadPage('architecture.html',this,'Architecture')">Architecture</button>
+<button onclick="loadPage('pipeline.html',this,'Data Pipeline')">Data Pipeline</button>
+<button onclick="loadPage('security.html',this,'Privacy & Security')">Privacy & Security</button>
+<button onclick="loadPage('telemetry.html',this,'Advanced Telemetry')">Advanced Telemetry</button>
+<button onclick="loadPage('anomaly.html',this,'Anomaly Detection')">Anomaly Detection</button>
+<button onclick="loadPage('global.html',this,'Global Monitoring')">Global Monitoring</button>
+
+<hr style="border-color:#334155">
+
+<button onclick="loadPage('collector.html',this,'Working Collector')">Working Collector</button>
+<button onclick="loadPage('privacy_pipeline.html',this,'Privacy Processing')">Privacy Processing</button>
+<button onclick="loadPage('health_states.html',this,'Health States')">Health States</button>
+<button onclick="loadPage('contextual_alerts.html',this,'Contextual Alerts')">Contextual Alerts</button>
+<button onclick="loadPage('buffer_retry.html',this,'Buffering & Retry')">Buffering & Retry</button>
+<button onclick="loadPage('egress_proof.html',this,'Egress Proof')">Egress Proof</button>
+<button onclick="loadPage('explainability.html',this,'Explainable AIOps')">Explainable AIOps</button>
+<button onclick="loadPage('validation.html',this,'Validation Center')">Validation Center</button>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+<h1>Unified Monitoring Hub</h1>
+<p>Central access to SecureOps prototype modules</p>
+</div>
+
+<div class="status" id="status">
+Loading Dashboard...
+</div>
+
+<div class="workspace">
+
+<iframe
+id="workspace"
+title="SecureOps Module"
+src="index.html"
+onload="pageLoaded()"
+></iframe>
+
+</div>
+
+</main>
+
+</div>
+
+<script>
+
+let currentPage="index.html";
+
+function loadPage(page,button,name){
+
+currentPage=page;
+
+const status=document.getElementById("status");
+const frame=document.getElementById("workspace");
+
+status.textContent="Loading "+name+"...";
+
+frame.src=page;
+
+document.querySelectorAll(".sidebar button")
+.forEach(btn=>btn.classList.remove("active"));
+
+button.classList.add("active");
+
+}
+
+function pageLoaded(){
+
+document.getElementById("status").textContent=
+"Module loaded: "+currentPage;
+
+}
+
+</script>
+
+</body>
+</html>

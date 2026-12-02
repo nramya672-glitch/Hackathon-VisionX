@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Buffer & Retry</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 22px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 { color: #38bdf8; margin: 0 0 8px; }
+header p { color: #94a3b8; margin: 0; }
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+h3 { color: #94a3b8; margin-top: 0; }
+
+.value {
+  font-size: 25px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+button {
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+button:hover { opacity: .85; }
+
+.problem { background: #f87171; }
+.restore { background: #22c55e; }
+.reset { background: #94a3b8; }
+
+.small { color: #94a3b8; font-size: 13px; }
+
+.log {
+  background: #0b1220;
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.log p {
+  border-bottom: 1px solid #263449;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+pre {
+  background: #0b1220;
+  color: #86efac;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #334155;
+}
+
+th { color: #38bdf8; }
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+@media(max-width:600px) {
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps — Buffer & Retry</h1>
+  <p>Phase 3 | Local queue and delivery retry simulation</p>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Simulated Destination</h3>
+      <div id="destination" class="value">AVAILABLE</div>
+    </div>
+
+    <div class="card">
+      <h3>Pending Records</h3>
+      <div id="pending" class="value">0</div>
+    </div>
+
+    <div class="card">
+      <h3>Processed Records</h3>
+      <div id="processed" class="value">0</div>
+    </div>
+
+    <div class="card">
+      <h3>Failed Attempts</h3>
+      <div id="failed" class="value">0</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Simulation Controls</h3>
+
+    <button id="addBtn">Generate Sample</button>
+    <button id="unavailableBtn" class="problem">
+      Simulate Unavailability
+    </button>
+    <button id="restoreBtn" class="restore">
+      Restore Availability & Retry
+    </button>
+    <button id="resetBtn" class="reset">Reset</button>
+
+    <p class="small">
+      Records are synthetic. The destination is simulated locally.
+      No external network transfer is performed.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Queue Behaviour</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Situation</th>
+          <th>Demo behaviour</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td>Destination available</td>
+          <td>New record is marked processed in the simulation.</td>
+        </tr>
+
+        <tr>
+          <td>Destination unavailable</td>
+          <td>Record is placed in the pending buffer.</td>
+        </tr>
+
+        <tr>
+          <td>Availability restored</td>
+          <td>Pending records are processed in the simulation.</td>
+        </tr>
+
+        <tr>
+          <td>Retry</td>
+          <td>Queue processing is attempted again.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Pending Buffer</h3>
+    <pre id="queue">Buffer is empty.</pre>
+  </div>
+
+  <div class="card">
+    <h3>Queue Event Logs</h3>
+    <div id="logs" class="log"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps Prototype | Synthetic records | Local simulation
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let destinationAvailable = true;
+let queue = [];
+let processedCount = 0;
+let failedCount = 0;
+let sampleCount = 0;
+
+function log(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(p);
+}
+
+function updateDashboard() {
+
+  $("destination").textContent =
+    destinationAvailable ? "AVAILABLE" : "UNAVAILABLE";
+
+  $("destination").style.color =
+    destinationAvailable ? "#22c55e" : "#f87171";
+
+  $("pending").textContent = queue.length;
+  $("processed").textContent = processedCount;
+  $("failed").textContent = failedCount;
+
+  if (queue.length === 0) {
+
+    $("queue").textContent = "Buffer is empty.";
+
+  } else {
+
+    $("queue").textContent =
+      JSON.stringify(queue, null, 2);
+  }
+}
+
+function generateSample() {
+
+  sampleCount++;
+
+  const sample = {
+    recordId: "REC-" + sampleCount,
+    collectorId: "COL-LOCAL-01",
+    timestamp: new Date().toISOString(),
+    cpuUsage: Math.floor(Math.random() * 50) + 20,
+    memoryUsage: Math.floor(Math.random() * 50) + 20,
+    source: "synthetic"
+  };
+
+  log("Synthetic record generated: " + sample.recordId);
+
+  if (destinationAvailable) {
+
+    processedCount++;
+
+    log("Record processed in delivery simulation: " +
+        sample.recordId);
+
+  } else {
+
+    queue.push(sample);
+
+    failedCount++;
+
+    log("Destination unavailable. Record queued: " +
+        sample.recordId);
+  }
+
+  updateDashboard();
+}
+
+function simulateUnavailable() {
+
+  destinationAvailable = false;
+
+  log("Simulated destination marked unavailable.");
+
+  updateDashboard();
+}
+
+function retryQueue() {
+
+  if (!destinationAvailable) {
+
+    log("Retry postponed. Simulated destination is unavailable.");
+
+    return;
+  }
+
+  if (queue.length === 0) {
+
+    log("Retry requested. Queue is empty.");
+
+    return;
+  }
+
+  const pendingRecords = queue.length;
+
+  log("Retry started for " + pendingRecords + " pending records.");
+
+  const retryBatch = [...queue];
+
+  queue = [];
+
+  retryBatch.forEach(record => {
+
+    processedCount++;
+
+    log("Record processed on simulated retry: " +
+        record.recordId);
+
+  });
+
+  log("Retry completed.");
+
+  updateDashboard();
+}
+
+function restoreAvailability() {
+
+  destinationAvailable = true;
+
+  log("Simulated destination restored.");
+
+  retryQueue();
+
+  updateDashboard();
+}
+
+function resetSystem() {
+
+  destinationAvailable = true;
+  queue = [];
+  processedCount = 0;
+  failedCount = 0;
+  sampleCount = 0;
+
+  $("logs").innerHTML = "";
+
+  log("System reset.");
+
+  updateDashboard();
+}
+
+$("addBtn").addEventListener("click", generateSample);
+$("unavailableBtn").addEventListener("click", simulateUnavailable);
+$("restoreBtn").addEventListener("click", restoreAvailability);
+$("resetBtn").addEventListener("click", resetSystem);
+
+updateDashboard();
+log("Buffer & retry module loaded.");
+</script>
+
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps Privacy & Security</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #101827;
+    color: #e5e7eb;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+h1 {
+    color: #38bdf8;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-top: 30px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.card h2 {
+    color: #38bdf8;
+    font-size: 20px;
+}
+
+.status {
+    color: #22c55e;
+    font-weight: bold;
+}
+
+.panel {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    margin-top: 25px;
+}
+
+button {
+    background: #38bdf8;
+    color: #101827;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+pre {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#logs {
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>SecureOps Privacy & Security</h1>
+
+<p class="subtitle">
+Privacy Protection & Security Control Simulation
+</p>
+
+<div class="grid">
+
+<div class="card">
+<h2>Allow-list</h2>
+<p>Approved telemetry fields only.</p>
+<p class="status" id="allowStatus">READY</p>
+</div>
+
+<div class="card">
+<h2>Secret Scrubbing</h2>
+<p>Demo secret fields are excluded.</p>
+<p class="status" id="scrubStatus">READY</p>
+</div>
+
+<div class="card">
+<h2>Pseudonymous ID</h2>
+<p>Display identifier replacement.</p>
+<p class="status" id="idStatus">READY</p>
+</div>
+
+<div class="card">
+<h2>Authentication</h2>
+<p>Simulated authentication status.</p>
+<p class="status" id="authStatus">READY</p>
+</div>
+
+<div class="card">
+<h2>TLS</h2>
+<p>Simulated secure transport status.</p>
+<p class="status" id="tlsStatus">READY</p>
+</div>
+
+<div class="card">
+<h2>Audit</h2>
+<p>Records demo pipeline activities.</p>
+<p class="status" id="auditStatus">READY</p>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Security Controls</h2>
+
+<button onclick="runSecurity()">
+Run Security Demo
+</button>
+
+<button onclick="resetSecurity()">
+Reset
+</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Local Synthetic Input</h2>
+
+<pre id="input"></pre>
+
+</div>
+
+<div class="panel">
+
+<h2>Sanitized Output</h2>
+
+<pre id="output">
+Waiting for security demo...
+</pre>
+
+</div>
+
+<div class="panel">
+
+<h2>Security Audit Log</h2>
+
+<div id="logs">
+Security audit logs will appear here.
+</div>
+
+</div>
+
+<footer>
+SecureOps | Local Synthetic Security Demonstration
+</footer>
+
+</div>
+
+<script>
+
+let running = false;
+
+const demoData = {
+    collectorId: "collector-real-demo-001",
+    cpu: 89,
+    memory: 82,
+    disk: 60,
+    latency: 130,
+    secret: "DEMO_SECRET_ABC123",
+    email: "sample@example.com",
+    password: "DEMO_PASSWORD_123",
+    location: "Demo Region"
+};
+
+document.getElementById("input").textContent =
+    JSON.stringify(demoData, null, 2);
+
+function audit(message) {
+    const entry = document.createElement("p");
+
+    entry.textContent =
+        new Date().toISOString() + " | " + message;
+
+    document.getElementById("logs").appendChild(entry);
+}
+
+function setStatus(id, text) {
+    document.getElementById(id).textContent = text;
+}
+
+function runSecurity() {
+
+    if (running) return;
+
+    running = true;
+
+    document.getElementById("logs").innerHTML = "";
+
+    document.getElementById("output").textContent =
+        "Processing security controls...";
+
+    const steps = [
+        {
+            status: "allowStatus",
+            text: "ALLOW-LIST FILTERING COMPLETED",
+            message: "Only approved telemetry fields retained."
+        },
+        {
+            status: "scrubStatus",
+            text: "SECRET SCRUBBING COMPLETED",
+            message: "Demo secret and personal fields excluded."
+        },
+        {
+            status: "idStatus",
+            text: "PSEUDONYMOUS ID CREATED",
+            message: "Display collector identifier replaced."
+        },
+        {
+            status: "authStatus",
+            text: "AUTH STATUS: SIMULATED",
+            message: "Authentication status represented in demo."
+        },
+        {
+            status: "tlsStatus",
+            text: "TLS STATUS: SIMULATED",
+            message: "TLS status represented in demo."
+        },
+        {
+            status: "auditStatus",
+            text: "AUDIT RECORDS CREATED",
+            message: "Security actions recorded in local audit log."
+        }
+    ];
+
+    let index = 0;
+
+    const safeData = {
+        cpu: demoData.cpu,
+        memory: demoData.memory,
+        disk: demoData.disk,
+        latency: demoData.latency,
+        collectorId: "collector-demo-anonymous-01"
+    };
+
+    function next() {
+
+        if (!running) return;
+
+        if (index >= steps.length) {
+
+            const finalData = {
+                ...safeData,
+                authentication: "SIMULATED",
+                tls: "SIMULATED",
+                transmission: "NOT SENT"
+            };
+
+            document.getElementById("output").textContent =
+                JSON.stringify(finalData, null, 2);
+
+            audit("Security demonstration completed.");
+
+            running = false;
+            return;
+        }
+
+        const step = steps[index];
+
+        setStatus(step.status, step.text);
+
+        audit(step.message);
+
+        index++;
+
+        setTimeout(next, 1000);
+    }
+
+    next();
+}
+
+function resetSecurity() {
+
+    running = false;
+
+    const ids = [
+        "allowStatus",
+        "scrubStatus",
+        "idStatus",
+        "authStatus",
+        "tlsStatus",
+        "auditStatus"
+    ];
+
+    ids.forEach(id => setStatus(id, "READY"));
+
+    document.getElementById("output").textContent =
+        "Waiting for security demo...";
+
+    document.getElementById("logs").textContent =
+        "Security audit logs will appear here.";
+}
+
+</script>
+
+</body>
+</html>

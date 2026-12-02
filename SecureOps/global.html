@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Global Collector</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: #e5e7eb;
+}
+
+header {
+    background: #1e293b;
+    text-align: center;
+    padding: 25px;
+    border-bottom: 1px solid #334155;
+}
+
+header h1 {
+    color: #38bdf8;
+}
+
+.container {
+    max-width: 1150px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel, .card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    margin-bottom: 20px;
+}
+
+.panel h2 {
+    color: #38bdf8;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+.value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+button {
+    padding: 12px 16px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.start {
+    background: #22c55e;
+    color: #052e16;
+}
+
+.problem {
+    background: #ef4444;
+    color: white;
+}
+
+.reset {
+    background: #64748b;
+    color: white;
+}
+
+.status {
+    background: #334155;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #334155;
+}
+
+th {
+    color: #38bdf8;
+}
+
+.healthy {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+.warning {
+    color: #facc15;
+    font-weight: bold;
+}
+
+.critical {
+    color: #f87171;
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    padding: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>SecureOps AIOps</h1>
+    <p>Multi-Collector & Global Monitoring</p>
+</header>
+
+<div class="container">
+
+    <div class="panel">
+        <h2>Global Monitoring Control</h2>
+        <p>
+            Monitor multiple simulated collectors and combine
+            their telemetry into one centralized dashboard.
+        </p>
+
+        <button class="start" id="startBtn">
+            Start Global Monitoring
+        </button>
+
+        <button class="problem" id="problemBtn">
+            Simulate Collector Problem
+        </button>
+
+        <button class="reset" id="resetBtn">
+            Reset System
+        </button>
+
+        <div class="status" id="status">
+            System Ready
+        </div>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Total Collectors</h3>
+            <div class="value" id="total">3</div>
+        </div>
+
+        <div class="card">
+            <h3>Active Collectors</h3>
+            <div class="value" id="active">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Healthy Collectors</h3>
+            <div class="value" id="healthyCount">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Collectors With Alerts</h3>
+            <div class="value" id="alertCount">0</div>
+        </div>
+
+    </div>
+
+    <div class="panel">
+        <h2>Collector Status</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Collector</th>
+                    <th>Region</th>
+                    <th>CPU</th>
+                    <th>Memory</th>
+                    <th>Status</th>
+                    <th>Last Update (UTC)</th>
+                </tr>
+            </thead>
+
+            <tbody id="collectorTable"></tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>Global CPU Monitoring</h2>
+        <canvas id="chart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Global Event Logs</h2>
+        <div id="logs"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Global Readiness Features</h2>
+
+        <p>1. Multiple independent collectors.</p>
+        <p>2. Regional collector identification.</p>
+        <p>3. Centralized telemetry aggregation.</p>
+        <p>4. Collector health monitoring.</p>
+        <p>5. Global alerts and event logs.</p>
+        <p>6. UTC timestamp demonstration.</p>
+
+        <div class="status">
+            All telemetry is synthetic. Data transfer is simulated.
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    SecureOps Prototype | Multi-Collector Simulation
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let monitoring = false;
+let problemMode = false;
+let timer = null;
+let chartLabels = [];
+let chartData = [];
+
+let collectors = [
+    {
+        id: "COL-01",
+        region: "India",
+        cpu: 0,
+        memory: 0,
+        status: "OFFLINE"
+    },
+    {
+        id: "COL-02",
+        region: "Europe",
+        cpu: 0,
+        memory: 0,
+        status: "OFFLINE"
+    },
+    {
+        id: "COL-03",
+        region: "Asia Pacific",
+        cpu: 0,
+        memory: 0,
+        status: "OFFLINE"
+    }
+];
+
+const chart = new Chart($("chart"), {
+    type: "line",
+    data: {
+        labels: [],
+        datasets: collectors.map((collector, index) => ({
+            label: collector.id,
+            data: [],
+            tension: 0.3
+        }))
+    },
+    options: {
+        responsive: true,
+        animation: false,
+        scales: {
+            y: {
+                min: 0,
+                max: 100,
+                title: {
+                    display: true,
+                    text: "CPU Usage (%)",
+                    color: "#e5e7eb"
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#e5e7eb"
+                }
+            }
+        }
+    }
+});
+
+function generateMetrics(collector, index) {
+
+    if (problemMode && index === 1) {
+        collector.cpu = Math.floor(Math.random() * 16) + 85;
+        collector.memory = Math.floor(Math.random() * 16) + 80;
+    } else {
+        collector.cpu = Math.floor(Math.random() * 36) + 25;
+        collector.memory = Math.floor(Math.random() * 36) + 30;
+    }
+
+    if (collector.cpu >= 85 || collector.memory >= 85) {
+        collector.status = "CRITICAL";
+    } else if (collector.cpu >= 75 || collector.memory >= 75) {
+        collector.status = "WARNING";
+    } else {
+        collector.status = "HEALTHY";
+    }
+}
+
+function getStatusClass(status) {
+    if (status === "CRITICAL") return "critical";
+    if (status === "WARNING") return "warning";
+    return "healthy";
+}
+
+function renderTable() {
+
+    $("collectorTable").innerHTML = "";
+
+    collectors.forEach(collector => {
+
+        let row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${collector.id}</td>
+            <td>${collector.region}</td>
+            <td>${collector.cpu}%</td>
+            <td>${collector.memory}%</td>
+            <td class="${getStatusClass(collector.status)}">
+                ${collector.status}
+            </td>
+            <td>${new Date().toISOString()}</td>
+        `;
+
+        $("collectorTable").appendChild(row);
+    });
+}
+
+function updateOverview() {
+
+    let activeCount = monitoring ? collectors.length : 0;
+
+    let healthy = collectors.filter(
+        c => c.status === "HEALTHY"
+    ).length;
+
+    let alerts = collectors.filter(
+        c => c.status === "CRITICAL" || c.status === "WARNING"
+    ).length;
+
+    $("active").textContent = activeCount;
+    $("healthyCount").textContent = healthy;
+    $("alertCount").textContent = alerts;
+}
+
+function updateChart() {
+
+    let time = new Date().toLocaleTimeString();
+
+    chartLabels.push(time);
+
+    collectors.forEach((collector, index) => {
+        chartData[index].push(collector.cpu);
+
+        if (chartData[index].length > 20) {
+            chartData[index].shift();
+        }
+    });
+
+    if (chartLabels.length > 20) {
+        chartLabels.shift();
+    }
+
+    chart.data.labels = chartLabels;
+
+    collectors.forEach((collector, index) => {
+        chart.data.datasets[index].data = chartData[index];
+    });
+
+    chart.update();
+}
+
+function addLog(message) {
+
+    let entry = document.createElement("div");
+
+    entry.className = "status";
+
+    entry.textContent =
+        new Date().toISOString() + " | " + message;
+
+    $("logs").prepend(entry);
+
+    while ($("logs").children.length > 30) {
+        $("logs").lastElementChild.remove();
+    }
+}
+
+function monitoringCycle() {
+
+    collectors.forEach((collector, index) => {
+        generateMetrics(collector, index);
+    });
+
+    renderTable();
+    updateOverview();
+    updateChart();
+
+    let critical = collectors.filter(
+        c => c.status === "CRITICAL"
+    );
+
+    let warnings = collectors.filter(
+        c => c.status === "WARNING"
+    );
+
+    if (critical.length > 0) {
+        $("status").textContent =
+            "Global Alert: Critical collector detected!";
+
+        addLog(
+            "CRITICAL alert from " +
+            critical.map(c => c.id).join(", ")
+        );
+
+    } else if (warnings.length > 0) {
+        $("status").textContent =
+            "Global Warning: Collector needs attention";
+
+        addLog(
+            "WARNING from " +
+            warnings.map(c => c.id).join(", ")
+        );
+
+    } else {
+        $("status").textContent =
+            "All collectors operating normally";
+
+        addLog("All collectors healthy");
+    }
+}
+
+function startMonitoring() {
+
+    if (monitoring) return;
+
+    monitoring = true;
+    problemMode = false;
+
+    chartLabels = [];
+    chartData = collectors.map(() => []);
+
+    collectors.forEach(c => {
+        c.status = "HEALTHY";
+    });
+
+    $("status").textContent =
+        "Global monitoring started";
+
+    addLog("Global monitoring started");
+
+    monitoringCycle();
+
+    timer = setInterval(monitoringCycle, 2000);
+}
+
+function simulateProblem() {
+
+    if (!monitoring) {
+        startMonitoring();
+    }
+
+    problemMode = true;
+
+    $("status").textContent =
+        "Simulating problem in COL-02";
+
+    addLog("Synthetic problem activated in COL-02");
+
+    monitoringCycle();
+}
+
+function resetSystem() {
+
+    monitoring = false;
+    problemMode = false;
+
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+    }
+
+    collectors.forEach(c => {
+        c.cpu = 0;
+        c.memory = 0;
+        c.status = "OFFLINE";
+    });
+
+    chartLabels = [];
+    chartData = collectors.map(() => []);
+
+    chart.data.labels = [];
+    chart.data.datasets.forEach(dataset => {
+        dataset.data = [];
+    });
+
+    chart.update();
+
+    $("active").textContent = 0;
+    $("healthyCount").textContent = 0;
+    $("alertCount").textContent = 0;
+
+    $("status").textContent = "System Ready";
+    $("collectorTable").innerHTML = "";
+    $("logs").innerHTML = "";
+
+    renderTable();
+
+    addLog("System reset");
+}
+
+$("startBtn").addEventListener("click", startMonitoring);
+$("problemBtn").addEventListener("click", simulateProblem);
+$("resetBtn").addEventListener("click", resetSystem);
+
+resetSystem();
+</script>
+
+</body>
+</html>

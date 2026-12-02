@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Privacy Pipeline</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+header {
+  padding: 22px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+h1 { color: #38bdf8; margin: 0 0 8px; }
+
+header p { color: #94a3b8; margin: 0; }
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+h3 { color: #94a3b8; margin-top: 0; }
+
+.value {
+  font-size: 23px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+button {
+  border: none;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+button:hover { opacity: .85; }
+
+.reset { background: #94a3b8; }
+
+pre {
+  background: #0b1220;
+  color: #86efac;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 120px;
+}
+
+.status {
+  font-weight: bold;
+  color: #facc15;
+}
+
+.log {
+  background: #0b1220;
+  padding: 12px;
+  border-radius: 8px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.log p {
+  border-bottom: 1px solid #263449;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+.small { color: #94a3b8; font-size: 13px; }
+
+.stage {
+  border-left: 4px solid #38bdf8;
+  padding: 12px;
+  background: #0b1220;
+  margin: 10px 0;
+  border-radius: 6px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+@media(max-width:600px) {
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps — Privacy Pipeline</h1>
+  <p>Phase 3 | Local processing and allow-listed payload simulation</p>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Pipeline Status</h3>
+      <div id="status" class="status">NOT STARTED</div>
+    </div>
+
+    <div class="card">
+      <h3>Processing Mode</h3>
+      <div class="value">LOCAL DEMO</div>
+    </div>
+
+    <div class="card">
+      <h3>External Transmission</h3>
+      <div class="value">DISABLED</div>
+    </div>
+
+    <div class="card">
+      <h3>Approved Fields</h3>
+      <div class="value">5</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Pipeline Controls</h3>
+    <button id="processBtn">Process Sample</button>
+    <button id="resetBtn" class="reset">Reset Pipeline</button>
+    <p class="small">
+      Processes a synthetic sample locally and creates a simulated
+      outgoing payload.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Pipeline Stages</h3>
+
+    <div class="stage">
+      <strong>1. Collect</strong>
+      <p class="small">Generate synthetic source data.</p>
+    </div>
+
+    <div class="stage">
+      <strong>2. Filter</strong>
+      <p class="small">Select approved telemetry fields.</p>
+    </div>
+
+    <div class="stage">
+      <strong>3. Redact</strong>
+      <p class="small">Remove demo sensitive fields.</p>
+    </div>
+
+    <div class="stage">
+      <strong>4. Aggregate</strong>
+      <p class="small">Add timestamp and metadata.</p>
+    </div>
+
+    <div class="stage">
+      <strong>5. Analyze</strong>
+      <p class="small">Add simple rule-based health classification.</p>
+    </div>
+
+    <div class="stage">
+      <strong>6. Policy & Send</strong>
+      <p class="small">Display the simulated outgoing payload.</p>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>1. Local Raw Sample</h3>
+    <pre id="raw">Click Process Sample to generate data.</pre>
+  </div>
+
+  <div class="card">
+    <h3>2. Filtered Data</h3>
+    <pre id="filtered">Waiting for processing...</pre>
+  </div>
+
+  <div class="card">
+    <h3>3. Redacted Data</h3>
+    <pre id="redacted">Waiting for processing...</pre>
+  </div>
+
+  <div class="card">
+    <h3>4. SaaS Payload Preview — Egress Proof</h3>
+    <pre id="payload">Waiting for processing...</pre>
+    <p id="policy" class="status">
+      No payload prepared.
+    </p>
+    <p class="small">
+      This is a preview only. The payload is not transmitted.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Pipeline Event Logs</h3>
+    <div id="logs" class="log"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps Prototype | Synthetic data | External transfer disabled
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function log(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(p);
+}
+
+function processSample() {
+
+  const rawData = {
+    collectorId: "COL-LOCAL-01",
+    tenant: "DEMO-TENANT",
+    timestamp: new Date().toISOString(),
+    cpuUsage: Math.floor(Math.random() * 35) + 25,
+    memoryUsage: Math.floor(Math.random() * 35) + 30,
+    networkMbps: Math.floor(Math.random() * 100) + 20,
+    email: "demo@example.invalid",
+    secret: "DEMO-SECRET-DO-NOT-USE",
+    password: "DEMO-PASSWORD-DO-NOT-USE",
+    locationDetails: "DEMO-PRIVATE-LOCATION"
+  };
+
+  // 1. COLLECT
+  $("raw").textContent = JSON.stringify(rawData, null, 2);
+  log("Synthetic sample collected locally.");
+
+  // 2. FILTER
+  const allowList = [
+    "collectorId",
+    "tenant",
+    "timestamp",
+    "cpuUsage",
+    "memoryUsage",
+    "networkMbps"
+  ];
+
+  const filteredData = {};
+
+  allowList.forEach(field => {
+    if (Object.hasOwn(rawData, field)) {
+      filteredData[field] = rawData[field];
+    }
+  });
+
+  $("filtered").textContent =
+    JSON.stringify(filteredData, null, 2);
+
+  log("Allow-list filtering completed.");
+
+  // 3. REDACT
+  // The allow-list already excludes the demo sensitive fields.
+  const redactedData = { ...filteredData };
+
+  $("redacted").textContent =
+    JSON.stringify(redactedData, null, 2);
+
+  log("Sensitive demo fields excluded.");
+
+  // 4. AGGREGATE
+  const aggregatedData = {
+    ...redactedData,
+    processedAt: new Date().toISOString()
+  };
+
+  log("Timestamp and metadata added.");
+
+  // 5. ANALYZE
+  let health = "HEALTHY";
+
+  if (
+    aggregatedData.cpuUsage >= 90 ||
+    aggregatedData.memoryUsage >= 90
+  ) {
+    health = "CRITICAL";
+  } else if (
+    aggregatedData.cpuUsage >= 75 ||
+    aggregatedData.memoryUsage >= 75
+  ) {
+    health = "WARNING";
+  }
+
+  aggregatedData.healthStatus = health;
+
+  log("Rule-based health analysis completed.");
+
+  // 6. POLICY & SEND
+  const simulatedPayload = {
+    collectorId: aggregatedData.collectorId,
+    tenant: aggregatedData.tenant,
+    timestamp: aggregatedData.timestamp,
+    processedAt: aggregatedData.processedAt,
+    cpuUsage: aggregatedData.cpuUsage,
+    memoryUsage: aggregatedData.memoryUsage,
+    networkMbps: aggregatedData.networkMbps,
+    healthStatus: aggregatedData.healthStatus
+  };
+
+  $("payload").textContent =
+    JSON.stringify(simulatedPayload, null, 2);
+
+  $("policy").textContent =
+    "ALLOW-LIST PASSED | TRANSMISSION SIMULATED — NOT SENT";
+
+  $("status").textContent = "COMPLETED";
+  $("status").style.color = "#22c55e";
+
+  log("Payload preview generated.");
+  log("External transmission disabled.");
+  log("Pipeline completed successfully.");
+
+}
+
+function resetPipeline() {
+
+  $("raw").textContent = "Click Process Sample to generate data.";
+  $("filtered").textContent = "Waiting for processing...";
+  $("redacted").textContent = "Waiting for processing...";
+  $("payload").textContent = "Waiting for processing...";
+  $("policy").textContent = "No payload prepared.";
+
+  $("status").textContent = "NOT STARTED";
+  $("status").style.color = "#facc15";
+
+  $("logs").innerHTML = "";
+
+  log("Pipeline reset.");
+
+}
+
+$("processBtn").addEventListener("click", processSample);
+$("resetBtn").addEventListener("click", resetPipeline);
+
+log("Privacy pipeline module loaded.");
+</script>
+
+</body>
+</html>

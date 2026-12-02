@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureOps AIOps Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <header class="header">
+    <div>
+      <h1>SecureOps AIOps</h1>
+      <p>Automated Infrastructure Monitoring & Response</p>
+    </div>
+    <div id="systemStatus" class="status">STOPPED</div>
+  </header>
+
+  <main class="container">
+
+    <!-- Overview -->
+    <section class="panel">
+      <h2>Dashboard Overview</h2>
+
+      <div class="overview-grid">
+
+        <div class="overview-card">
+          <h3>System Health</h3>
+          <p id="healthScore">100%</p>
+          <span id="healthLabel">Healthy</span>
+        </div>
+
+        <div class="overview-card">
+          <h3>Total Incidents</h3>
+          <p id="totalIncidents">0</p>
+        </div>
+
+        <div class="overview-card">
+          <h3>Active Incidents</h3>
+          <p id="activeIncidents">0</p>
+        </div>
+
+        <div class="overview-card">
+          <h3>Resolved Incidents</h3>
+          <p id="resolvedIncidents">0</p>
+        </div>
+
+        <div class="overview-card">
+          <h3>Monitoring</h3>
+          <p id="monitoringOverview">Stopped</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="panel controls">
+      <h2>Monitoring Control</h2>
+      <button id="startBtn">Start Monitoring</button>
+      <button id="problemBtn" class="warning">Simulate Problem</button>
+      <button id="resetBtn" class="secondary">Reset System</button>
+      <p id="monitorMessage">Monitoring is currently stopped.</p>
+    </section>
+
+    <!-- Metrics -->
+    <section class="metrics">
+      <div class="metric-card">
+        <h3>CPU Usage</h3>
+        <p id="cpuValue">0%</p>
+      </div>
+
+      <div class="metric-card">
+        <h3>Memory Usage</h3>
+        <p id="memoryValue">0%</p>
+      </div>
+
+      <div class="metric-card">
+        <h3>Network Load</h3>
+        <p id="networkValue">0%</p>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="panel">
+      <h2>Performance Monitoring</h2>
+      <canvas id="performanceChart"></canvas>
+    </section>
+
+    <!-- Detection -->
+    <section class="panel">
+      <h2>Automatic Detection</h2>
+      <div id="detectionStatus" class="info">
+        Waiting for monitoring...
+      </div>
+      <div id="tier1Result" class="result">Tier 1: Waiting</div>
+      <div id="tier2Result" class="result">Tier 2: Waiting</div>
+    </section>
+
+    <!-- Response -->
+    <section class="panel">
+      <h2>Automated Response</h2>
+      <div id="responseStatus" class="info">
+        No response actions yet.
+      </div>
+    </section>
+
+    <!-- Intelligence Report -->
+    <section class="panel">
+      <h2>Incident Intelligence Report</h2>
+      <div id="reportStatus" class="info">
+        No incident report generated yet.
+      </div>
+      <div id="incidentReport">
+        <p class="small">
+          Reports will be generated automatically after an incident.
+        </p>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section class="panel">
+      <h2>System Event Logs</h2>
+      <ul id="logs"></ul>
+    </section>
+
+    <!-- Incident history -->
+    <section class="panel">
+      <h2>Incident History</h2>
+      <div id="incidentHistory">No incidents recorded.</div>
+    </section>
+
+    <!-- Thresholds -->
+    <section class="panel">
+      <h2>Automatic Thresholds</h2>
+      <p>CPU alert: 75%</p>
+      <p>Memory alert: 75%</p>
+      <p>Network alert: 75%</p>
+      <p class="small">
+        Thresholds are predefined and checked automatically.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    SecureOps AIOps Prototype | Synthetic Telemetry | Automated Demo
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

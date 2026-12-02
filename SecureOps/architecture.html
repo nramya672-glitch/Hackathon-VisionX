@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps Architecture</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: #e5e7eb;
+    padding: 25px;
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
+
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.architecture {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-top: 35px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    text-align: center;
+}
+
+.card h2 {
+    color: #38bdf8;
+    font-size: 20px;
+}
+
+.card p {
+    color: #cbd5e1;
+    line-height: 1.6;
+}
+
+.arrow {
+    text-align: center;
+    font-size: 30px;
+    color: #38bdf8;
+    margin: 10px;
+}
+
+.status {
+    margin-top: 25px;
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+button {
+    background: #38bdf8;
+    color: #101827;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 10px;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+#log {
+    text-align: left;
+    margin-top: 20px;
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+    min-height: 120px;
+    overflow-wrap: anywhere;
+}
+
+.tag {
+    color: #22c55e;
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>SecureOps Architecture</h1>
+
+<p class="subtitle">
+Two-Tier Collector & SaaS Monitoring Architecture
+</p>
+
+<div class="architecture">
+
+<div class="card">
+<h2>Tier 1: Local Collector</h2>
+<p>
+Collects synthetic CPU, memory, disk and network telemetry locally.
+</p>
+<p class="tag">LOCAL ENVIRONMENT</p>
+</div>
+
+<div class="card">
+<h2>Security Pipeline</h2>
+<p>
+Allow-list filtering, simulated secret scrubbing,
+aggregation and pseudonymous identifiers.
+</p>
+<p class="tag">DATA PROTECTION</p>
+</div>
+
+<div class="card">
+<h2>Secure Transfer</h2>
+<p>
+Simulated authenticated connection and TLS status.
+Only approved demo metadata is represented as sent.
+</p>
+<p class="tag">SECURE TRANSFER DEMO</p>
+</div>
+
+<div class="card">
+<h2>Tier 2: SaaS Dashboard</h2>
+<p>
+Displays telemetry, incident analytics,
+anomaly alerts and health monitoring.
+</p>
+<p class="tag">CENTRAL MONITORING</p>
+</div>
+
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="status">
+
+<h2>Architecture Simulation</h2>
+
+<p id="statusText">
+System is idle. Start the architecture simulation.
+</p>
+
+<button onclick="startSimulation()">
+Start Simulation
+</button>
+
+<button onclick="resetSimulation()">
+Reset
+</button>
+
+<div id="log">
+Architecture logs will appear here.
+</div>
+
+</div>
+
+<footer>
+SecureOps Prototype — Synthetic data only
+</footer>
+
+</div>
+
+<script>
+let running = false;
+
+function startSimulation() {
+    if (running) return;
+
+    running = true;
+
+    const statusText = document.getElementById("statusText");
+    const log = document.getElementById("log");
+
+    log.innerHTML = "";
+
+    const steps = [
+        "Local collector initialized.",
+        "Synthetic telemetry collected locally.",
+        "Allow-list filtering simulated.",
+        "Secret scrubbing simulated.",
+        "Telemetry aggregation completed.",
+        "Pseudonymous collector ID assigned.",
+        "Authentication status simulated.",
+        "TLS transfer status simulated.",
+        "Approved demo metadata represented as transferred.",
+        "SaaS dashboard data processing simulated.",
+        "Architecture simulation completed."
+    ];
+
+    statusText.textContent = "Architecture pipeline running...";
+
+    let index = 0;
+
+    function nextStep() {
+        if (!running) return;
+
+        if (index >= steps.length) {
+            statusText.textContent =
+                "Architecture simulation completed.";
+
+            running = false;
+            return;
+        }
+
+        const entry = document.createElement("p");
+        entry.textContent = "✔ " + steps[index];
+
+        log.appendChild(entry);
+
+        index++;
+
+        setTimeout(nextStep, 900);
+    }
+
+    nextStep();
+}
+
+function resetSimulation() {
+    running = false;
+
+    document.getElementById("statusText").textContent =
+        "System is idle. Start the architecture simulation.";
+
+    document.getElementById("log").innerHTML =
+        "Architecture logs will appear here.";
+}
+</script>
+
+</body>
+</html>

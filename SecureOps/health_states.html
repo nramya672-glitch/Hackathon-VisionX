@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Health States</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 22px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 {
+  color: #38bdf8;
+  margin: 0 0 8px;
+}
+
+header p { color: #94a3b8; margin: 0; }
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+h3 { color: #94a3b8; margin-top: 0; }
+
+.value {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+button {
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+button:hover { opacity: .85; }
+
+.stop { background: #f87171; }
+.reset { background: #94a3b8; }
+.problem { background: #f59e0b; }
+
+.small {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.log {
+  max-height: 240px;
+  overflow-y: auto;
+  background: #0b1220;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.log p {
+  border-bottom: 1px solid #263449;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #334155;
+}
+
+th { color: #38bdf8; }
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  padding: 20px;
+}
+
+@media(max-width:600px) {
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps — Health States</h1>
+  <p>Phase 3 | Health classification and stale-data detection</p>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Collector</h3>
+      <div class="value">COL-LOCAL-01</div>
+    </div>
+
+    <div class="card">
+      <h3>Health State</h3>
+      <div id="health" class="value">UNKNOWN</div>
+    </div>
+
+    <div class="card">
+      <h3>Data Freshness</h3>
+      <div id="freshness" class="value">--</div>
+    </div>
+
+    <div class="card">
+      <h3>Last Received Sample</h3>
+      <div id="lastReceived" class="small">No sample</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Controls</h3>
+
+    <button id="startBtn">Start Monitoring</button>
+    <button id="problemBtn" class="problem">Simulate Critical Issue</button>
+    <button id="stopBtn" class="stop">Stop Data Stream</button>
+    <button id="resetBtn" class="reset">Reset</button>
+
+    <p class="small">
+      Stop Data Stream simulates missing telemetry.
+      If no sample is received for 5 seconds, the status becomes UNKNOWN.
+    </p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>CPU</h3>
+      <div id="cpu" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Memory</h3>
+      <div id="memory" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Network</h3>
+      <div id="network" class="value">-- Mbps</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Health State Rules</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>State</th>
+          <th>Condition</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td>HEALTHY</td>
+          <td>Fresh telemetry and metrics below warning limits</td>
+        </tr>
+
+        <tr>
+          <td>WARNING</td>
+          <td>CPU or memory is 75% or above</td>
+        </tr>
+
+        <tr>
+          <td>CRITICAL</td>
+          <td>CPU or memory is 90% or above</td>
+        </tr>
+
+        <tr>
+          <td>UNKNOWN</td>
+          <td>No telemetry received for more than 5 seconds</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Health Event Logs</h3>
+    <div id="logs" class="log"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps | Synthetic telemetry only
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let running = false;
+let problemMode = false;
+let timer = null;
+let freshnessTimer = null;
+let lastSampleTime = null;
+let previousHealth = "";
+
+const STALE_LIMIT_MS = 5000;
+
+function log(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(p);
+}
+
+function getHealth(cpu, memory, isFresh) {
+
+  if (!isFresh) return "UNKNOWN";
+
+  if (cpu >= 90 || memory >= 90) return "CRITICAL";
+
+  if (cpu >= 75 || memory >= 75) return "WARNING";
+
+  return "HEALTHY";
+}
+
+function updateHealth(state) {
+
+  $("health").textContent = state;
+
+  if (state === "HEALTHY") {
+    $("health").style.color = "#22c55e";
+  } else if (state === "WARNING") {
+    $("health").style.color = "#f59e0b";
+  } else if (state === "CRITICAL") {
+    $("health").style.color = "#f87171";
+  } else {
+    $("health").style.color = "#94a3b8";
+  }
+
+  if (state !== previousHealth) {
+    log("Health state changed to " + state);
+    previousHealth = state;
+  }
+}
+
+function generateSample() {
+
+  if (!running) return;
+
+  let cpu;
+  let memory;
+  let network;
+
+  if (problemMode) {
+    cpu = Math.floor(Math.random() * 9) + 91;
+    memory = Math.floor(Math.random() * 8) + 92;
+    network = Math.floor(Math.random() * 100) + 150;
+  } else {
+    cpu = Math.floor(Math.random() * 36) + 20;
+    memory = Math.floor(Math.random() * 36) + 30;
+    network = Math.floor(Math.random() * 80) + 20;
+  }
+
+  lastSampleTime = Date.now();
+
+  $("cpu").textContent = cpu + "%";
+  $("memory").textContent = memory + "%";
+  $("network").textContent = network + " Mbps";
+
+  $("lastReceived").textContent =
+    new Date(lastSampleTime).toLocaleTimeString();
+
+  const state = getHealth(cpu, memory, true);
+
+  updateHealth(state);
+
+  log("Telemetry received: CPU " + cpu +
+      "%, Memory " + memory + "%.");
+
+}
+
+function checkFreshness() {
+
+  if (lastSampleTime === null) {
+    updateHealth("UNKNOWN");
+    $("freshness").textContent = "No data";
+    return;
+  }
+
+  const age = Date.now() - lastSampleTime;
+
+  $("freshness").textContent =
+    Math.floor(age / 1000) + " seconds ago";
+
+  if (age > STALE_LIMIT_MS) {
+
+    updateHealth("UNKNOWN");
+
+    if (running) {
+      running = false;
+      clearInterval(timer);
+      timer = null;
+
+      $("monitorStatus");
+      log("Telemetry became stale.");
+    }
+
+  }
+}
+
+function startMonitoring() {
+
+  if (running) return;
+
+  running = true;
+  problemMode = false;
+
+  log("Monitoring started.");
+
+  generateSample();
+
+  timer = setInterval(generateSample, 1000);
+}
+
+function simulateProblem() {
+
+  if (!running) {
+    startMonitoring();
+  }
+
+  problemMode = true;
+
+  log("Synthetic critical scenario activated.");
+
+  generateSample();
+}
+
+function stopStream() {
+
+  if (!running) return;
+
+  running = false;
+
+  clearInterval(timer);
+  timer = null;
+
+  log("Data stream stopped. Waiting for stale-data detection.");
+
+}
+
+function resetSystem() {
+
+  running = false;
+  problemMode = false;
+
+  clearInterval(timer);
+  timer = null;
+
+  lastSampleTime = null;
+  previousHealth = "";
+
+  $("health").textContent = "UNKNOWN";
+  $("health").style.color = "#94a3b8";
+
+  $("freshness").textContent = "--";
+  $("lastReceived").textContent = "No sample";
+
+  $("cpu").textContent = "--%";
+  $("memory").textContent = "--%";
+  $("network").textContent = "-- Mbps";
+
+  $("logs").innerHTML = "";
+
+  log("System reset.");
+
+}
+
+$("startBtn").addEventListener("click", startMonitoring);
+$("problemBtn").addEventListener("click", simulateProblem);
+$("stopBtn").addEventListener("click", stopStream);
+$("resetBtn").addEventListener("click", resetSystem);
+
+freshnessTimer = setInterval(checkFreshness, 500);
+
+log("Health state module loaded.");
+</script>
+
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Anomaly Detection</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: #e5e7eb;
+}
+
+header {
+    padding: 25px;
+    background: #1e293b;
+    text-align: center;
+    border-bottom: 1px solid #334155;
+}
+
+header h1 {
+    color: #38bdf8;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #94a3b8;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.card h3 {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.value {
+    font-size: 28px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.panel {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px solid #334155;
+}
+
+.panel h2 {
+    color: #38bdf8;
+}
+
+button {
+    padding: 12px 16px;
+    border: none;
+    border-radius: 8px;
+    margin: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.start {
+    background: #22c55e;
+    color: #052e16;
+}
+
+.problem {
+    background: #ef4444;
+    color: white;
+}
+
+.reset {
+    background: #64748b;
+    color: white;
+}
+
+.status {
+    padding: 10px;
+    border-radius: 8px;
+    background: #334155;
+    margin-top: 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #334155;
+    text-align: left;
+}
+
+th {
+    color: #38bdf8;
+}
+
+.alert {
+    color: #f87171;
+    font-weight: bold;
+}
+
+.normal {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+canvas {
+    max-height: 300px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #94a3b8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>SecureOps AIOps</h1>
+    <p>Baseline-Based Anomaly Detection Engine</p>
+</header>
+
+<div class="container">
+
+    <div class="panel">
+        <h2>Anomaly Detection Control</h2>
+        <p>
+            The system learns a baseline from normal synthetic
+            readings and automatically detects unusual patterns.
+        </p>
+
+        <button class="start" id="startBtn">
+            Start Detection
+        </button>
+
+        <button class="problem" id="anomalyBtn">
+            Simulate Anomaly
+        </button>
+
+        <button class="reset" id="resetBtn">
+            Reset System
+        </button>
+
+        <div class="status" id="status">
+            System Ready
+        </div>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Baseline CPU</h3>
+            <div class="value" id="baseline">--</div>
+        </div>
+
+        <div class="card">
+            <h3>Current CPU</h3>
+            <div class="value" id="current">--</div>
+        </div>
+
+        <div class="card">
+            <h3>Anomaly Score (Z-score)</h3>
+            <div class="value" id="score">--</div>
+        </div>
+
+        <div class="card">
+            <h3>Detection Status</h3>
+            <div class="value" id="detection">READY</div>
+        </div>
+
+    </div>
+
+    <div class="panel">
+        <h2>CPU Baseline vs Live Readings</h2>
+        <canvas id="chart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Detection Logs</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>CPU</th>
+                    <th>Z-score</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+
+            <tbody id="logs">
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>How the Detection Works</h2>
+
+        <p>1. Collect normal synthetic CPU readings.</p>
+        <p>2. Learn the baseline average and standard deviation.</p>
+        <p>3. Compare new readings against the baseline.</p>
+        <p>4. Calculate the anomaly score using the Z-score.</p>
+        <p>5. Generate an alert if the score exceeds the limit.</p>
+
+        <div class="status">
+            Demo detection rule: Absolute Z-score greater than 2.5
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    SecureOps Prototype | Synthetic data only
+</footer>
+
+<script>
+let monitoring = false;
+let anomalyMode = false;
+let timer = null;
+
+let baselineData = [];
+let baselineMean = 0;
+let baselineStd = 0;
+
+let labels = [];
+let readings = [];
+
+const $ = id => document.getElementById(id);
+
+const chart = new Chart($("chart"), {
+    type: "line",
+    data: {
+        labels: [],
+        datasets: [
+            {
+                label: "CPU Usage",
+                data: [],
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,0.1)",
+                fill: true,
+                tension: 0.3
+            },
+            {
+                label: "Baseline",
+                data: [],
+                borderColor: "#facc15",
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        animation: false,
+        scales: {
+            y: {
+                min: 0,
+                max: 100,
+                title: {
+                    display: true,
+                    text: "CPU Usage (%)",
+                    color: "#e5e7eb"
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#e5e7eb"
+                }
+            }
+        }
+    }
+});
+
+function generateNormalCPU() {
+    return Math.floor(Math.random() * 16) + 30;
+}
+
+function learnBaseline() {
+    baselineData = [];
+
+    for (let i = 0; i < 20; i++) {
+        baselineData.push(generateNormalCPU());
+    }
+
+    baselineMean =
+        baselineData.reduce((a, b) => a + b, 0)
+        / baselineData.length;
+
+    let variance = baselineData.reduce((sum, value) => {
+        return sum + Math.pow(value - baselineMean, 2);
+    }, 0) / baselineData.length;
+
+    baselineStd = Math.sqrt(variance);
+
+    if (baselineStd === 0) {
+        baselineStd = 1;
+    }
+
+    $("baseline").textContent =
+        baselineMean.toFixed(2) + "%";
+
+    $("status").textContent =
+        "Baseline learned from 20 synthetic readings";
+}
+
+function getCPU() {
+    if (anomalyMode) {
+        return Math.floor(Math.random() * 11) + 88;
+    }
+
+    return generateNormalCPU();
+}
+
+function detectAnomaly(cpu) {
+    let zScore = (cpu - baselineMean) / baselineStd;
+
+    let isAnomaly = Math.abs(zScore) > 2.5;
+
+    return {
+        score: zScore,
+        anomaly: isAnomaly
+    };
+}
+
+function updateChart(cpu) {
+    let time = new Date().toLocaleTimeString();
+
+    labels.push(time);
+    readings.push(cpu);
+
+    if (labels.length > 20) {
+        labels.shift();
+        readings.shift();
+    }
+
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = readings;
+
+    chart.data.datasets[1].data =
+        labels.map(() => baselineMean);
+
+    chart.update();
+}
+
+function addLog(cpu, zScore, result) {
+    let row = document.createElement("tr");
+
+    row.innerHTML = `
+        <td>${new Date().toLocaleTimeString()}</td>
+        <td>${cpu}%</td>
+        <td>${zScore.toFixed(2)}</td>
+        <td class="${result === "ANOMALY" ? "alert" : "normal"}">
+            ${result}
+        </td>
+    `;
+
+    $("logs").prepend(row);
+
+    while ($("logs").children.length > 20) {
+        $("logs").lastElementChild.remove();
+    }
+}
+
+function monitoringCycle() {
+    let cpu = getCPU();
+
+    let result = detectAnomaly(cpu);
+
+    $("current").textContent = cpu + "%";
+
+    $("score").textContent =
+        result.score.toFixed(2);
+
+    updateChart(cpu);
+
+    if (result.anomaly) {
+        $("detection").textContent = "ANOMALY";
+        $("detection").style.color = "#f87171";
+
+        $("status").textContent =
+            "ALERT: Unusual CPU pattern detected!";
+
+        addLog(cpu, result.score, "ANOMALY");
+    } else {
+        $("detection").textContent = "NORMAL";
+        $("detection").style.color = "#4ade80";
+
+        $("status").textContent =
+            "Monitoring: Normal pattern detected";
+
+        addLog(cpu, result.score, "NORMAL");
+    }
+}
+
+function startMonitoring() {
+    if (monitoring) return;
+
+    monitoring = true;
+    anomalyMode = false;
+
+    learnBaseline();
+
+    $("detection").textContent = "MONITORING";
+
+    monitoringCycle();
+
+    timer = setInterval(monitoringCycle, 2000);
+}
+
+function simulateAnomaly() {
+    if (!monitoring) {
+        startMonitoring();
+    }
+
+    anomalyMode = true;
+
+    $("status").textContent =
+        "Synthetic anomaly mode activated";
+
+    monitoringCycle();
+}
+
+function resetSystem() {
+    monitoring = false;
+    anomalyMode = false;
+
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+    }
+
+    baselineData = [];
+    baselineMean = 0;
+    baselineStd = 0;
+
+    labels = [];
+    readings = [];
+
+    $("baseline").textContent = "--";
+    $("current").textContent = "--";
+    $("score").textContent = "--";
+    $("detection").textContent = "READY";
+    $("detection").style.color = "#e5e7eb";
+    $("status").textContent = "System Ready";
+    $("logs").innerHTML = "";
+
+    chart.data.labels = [];
+    chart.data.datasets[0].data = [];
+    chart.data.datasets[1].data = [];
+
+    chart.update();
+}
+
+$("startBtn").addEventListener("click", startMonitoring);
+$("anomalyBtn").addEventListener("click", simulateAnomaly);
+$("resetBtn").addEventListener("click", resetSystem);
+
+resetSystem();
+</script>
+
+</body>
+</html>

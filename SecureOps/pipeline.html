@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps Data Pipeline</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: #101827;
+    color: #e5e7eb;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
+
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+}
+
+.pipeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.stage {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 20px;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.stage h2 {
+    color: #38bdf8;
+}
+
+.stage.active {
+    border: 2px solid #22c55e;
+    background: #203b36;
+}
+
+.stage.completed {
+    border: 2px solid #22c55e;
+}
+
+.stage p {
+    line-height: 1.5;
+    color: #cbd5e1;
+}
+
+button {
+    background: #38bdf8;
+    color: #101827;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 10px 5px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.controls {
+    text-align: center;
+    margin-top: 25px;
+}
+
+.panel {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+#log {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+    min-height: 100px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>SecureOps Data Pipeline</h1>
+
+<p class="subtitle">
+Collect → Filter → Redact → Aggregate → Analyze → Policy → Send
+</p>
+
+<div class="pipeline">
+
+<div class="stage" id="stage0">
+<h2>1. Collect</h2>
+<p>Collect synthetic system telemetry.</p>
+</div>
+
+<div class="stage" id="stage1">
+<h2>2. Filter</h2>
+<p>Allow only approved telemetry fields.</p>
+</div>
+
+<div class="stage" id="stage2">
+<h2>3. Redact</h2>
+<p>Remove simulated sensitive fields.</p>
+</div>
+
+<div class="stage" id="stage3">
+<h2>4. Aggregate</h2>
+<p>Summarize the collected metrics.</p>
+</div>
+
+<div class="stage" id="stage4">
+<h2>5. Analyze</h2>
+<p>Analyze the sanitized telemetry.</p>
+</div>
+
+<div class="stage" id="stage5">
+<h2>6. Policy & Send</h2>
+<p>Display the approved demo payload.</p>
+</div>
+
+</div>
+
+<div class="controls">
+
+<button onclick="runPipeline()">
+Run Pipeline
+</button>
+
+<button onclick="resetPipeline()">
+Reset
+</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Pipeline Activity</h2>
+
+<div id="log">
+Pipeline is idle.
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Input Data (Synthetic)</h2>
+
+<pre id="inputData"></pre>
+
+<h2>Approved Output</h2>
+
+<pre id="outputData">
+Waiting for pipeline...
+</pre>
+
+</div>
+
+<footer>
+SecureOps | Synthetic Data Pipeline Prototype
+</footer>
+
+</div>
+
+<script>
+
+let busy = false;
+
+const input = {
+    collector: "collector-demo-01",
+    cpu: 87,
+    memory: 78,
+    disk: 64,
+    bandwidth: 120,
+    latency: 145,
+    packetLoss: 2,
+    secret: "DEMO_SECRET_123",
+    userEmail: "demo@example.com"
+};
+
+document.getElementById("inputData").textContent =
+    JSON.stringify(input, null, 2);
+
+function logMessage(message) {
+    const log = document.getElementById("log");
+
+    const line = document.createElement("div");
+    line.textContent = "✔ " + message;
+
+    log.appendChild(line);
+}
+
+function runPipeline() {
+    if (busy) return;
+
+    busy = true;
+
+    resetStages();
+
+    document.getElementById("log").innerHTML = "";
+    document.getElementById("outputData").textContent =
+        "Processing...";
+
+    const stages = [
+        {
+            message: "Synthetic telemetry collected.",
+            action: () => ({...input})
+        },
+        {
+            message: "Allow-list filtering completed.",
+            action: data => ({
+                collector: data.collector,
+                cpu: data.cpu,
+                memory: data.memory,
+                disk: data.disk,
+                bandwidth: data.bandwidth,
+                latency: data.latency,
+                packetLoss: data.packetLoss
+            })
+        },
+        {
+            message: "Sensitive demo fields excluded.",
+            action: data => data
+        },
+        {
+            message: "Telemetry aggregation simulated.",
+            action: data => ({
+                ...data,
+                collectedAt: new Date().toISOString()
+            })
+        },
+        {
+            message: "Rule-based analysis completed.",
+            action: data => ({
+                ...data,
+                analysis:
+                    data.cpu > 75 || data.memory > 75
+                    ? "High resource utilization detected"
+                    : "Normal"
+            })
+        },
+        {
+            message: "Policy-approved demo output prepared.",
+            action: data => ({
+                ...data,
+                policy: "Allow-listed demo fields",
+                transmission: "SIMULATED - NOT SENT"
+            })
+        }
+    ];
+
+    let data = {};
+    let index = 0;
+
+    function execute() {
+        if (index >= stages.length) {
+            document.getElementById("outputData").textContent =
+                JSON.stringify(data, null, 2);
+
+            logMessage("Pipeline completed successfully.");
+
+            busy = false;
+            return;
+        }
+
+        const stageElement =
+            document.getElementById("stage" + index);
+
+        stageElement.classList.add("active");
+
+        setTimeout(() => {
+
+            data = stages[index].action(data);
+
+            stageElement.classList.remove("active");
+            stageElement.classList.add("completed");
+
+            logMessage(stages[index].message);
+
+            index++;
+
+            execute();
+
+        }, 900);
+    }
+
+    execute();
+}
+
+function resetStages() {
+    for (let i = 0; i < 6; i++) {
+        const stage = document.getElementById("stage" + i);
+
+        stage.classList.remove("active");
+        stage.classList.remove("completed");
+    }
+}
+
+function resetPipeline() {
+    busy = false;
+
+    resetStages();
+
+    document.getElementById("log").textContent =
+        "Pipeline is idle.";
+
+    document.getElementById("outputData").textContent =
+        "Waiting for pipeline...";
+}
+
+</script>
+
+</body>
+</html>

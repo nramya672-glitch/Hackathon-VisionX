@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Validation Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:24px;background:#1e293b;border-bottom:1px solid #334155}
+header h1{color:#38bdf8;margin:0 0 8px}
+header p{color:#94a3b8;margin:0}
+.container{max-width:1100px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:#1e293b;border:1px solid #334155;padding:20px;border-radius:12px;margin-bottom:16px}
+h2,h3{color:#38bdf8}
+.metric{font-size:28px;font-weight:bold;margin:10px 0}
+button{padding:11px 15px;margin:5px;border:0;border-radius:8px;background:#0284c7;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#0369a1}
+select{padding:10px;border-radius:8px;background:#0b1220;color:white;border:1px solid #334155}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #334155}
+.badge{padding:5px 9px;border-radius:6px;font-weight:bold}
+.pass{background:#14532d;color:#bbf7d0}
+.fail{background:#7f1d1d;color:#fecaca}
+.pending{background:#334155;color:#cbd5e1}
+.log{background:#0b1220;padding:12px;border-radius:8px;max-height:250px;overflow-y:auto}
+.log div{padding:8px;border-bottom:1px solid #263449}
+.note{color:#94a3b8;font-size:14px}
+footer{text-align:center;padding:20px;color:#94a3b8}
+</style>
+</head>
+<body>
+
+<header>
+<h1>SecureOps</h1>
+<p>Phase 4 - End-to-End Validation Center</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Validation Overview</h2>
+<p>Manually validate each scenario in the SecureOps prototype and record its result here.</p>
+<p class="note">This page records your test results. It does not automatically inspect or control other modules.</p>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>Tests Completed</h3>
+<div class="metric" id="completed">0 / 4</div>
+</div>
+
+<div class="card">
+<h3>Passed Tests</h3>
+<div class="metric" id="passed">0</div>
+</div>
+
+<div class="card">
+<h3>Failed Tests</h3>
+<div class="metric" id="failed">0</div>
+</div>
+
+<div class="card">
+<h3>Overall Status</h3>
+<div class="metric" id="status">PENDING</div>
+</div>
+
+</div>
+
+<div class="card">
+<h2>Test Scenarios</h2>
+
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected Result</th>
+<th>Test Result</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td>Normal</td>
+<td>Normal metrics and healthy status</td>
+<td id="r1"><span class="badge pending">PENDING</span></td>
+</tr>
+<tr>
+<td>High Load</td>
+<td>Elevated metrics and alert</td>
+<td id="r2"><span class="badge pending">PENDING</span></td>
+</tr>
+<tr>
+<td>Outage</td>
+<td>Missing data / outage detection</td>
+<td id="r3"><span class="badge pending">PENDING</span></td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>New data and recovery status</td>
+<td id="r4"><span class="badge pending">PENDING</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>Record Test Result</h2>
+
+<label for="scenario">Select scenario:</label><br><br>
+
+<select id="scenario">
+<option value="1">Normal</option>
+<option value="2">High Load</option>
+<option value="3">Outage</option>
+<option value="4">Recovery</option>
+</select>
+
+<br><br>
+
+<label for="result">Test result:</label><br><br>
+
+<select id="result">
+<option value="PASS">PASS</option>
+<option value="FAIL">FAIL</option>
+</select>
+
+<br><br>
+
+<button onclick="recordTest()">Record Result</button>
+<button onclick="resetTests()">Reset Test Results</button>
+<button onclick="downloadReport()">Download Validation Report</button>
+</div>
+
+<div class="card">
+<h2>Validation Log</h2>
+<div class="log" id="logs"></div>
+</div>
+
+<div class="card">
+<h2>Test Instructions</h2>
+
+<h3>1. Normal Scenario</h3>
+<p>Open your main dashboard. Start monitoring. Confirm that metrics are displayed without a simulated problem.</p>
+
+<h3>2. High Load Scenario</h3>
+<p>Use your dashboard's Simulate Problem or Simulate High Load control. Confirm that elevated metrics and an alert appear.</p>
+
+<h3>3. Outage Scenario</h3>
+<p>Open your contextual alerts or health states module. Use the outage or stop-data control. Check whether missing data or outage status is identified.</p>
+
+<h3>4. Recovery Scenario</h3>
+<p>Restart monitoring or restore data in the relevant module. Confirm that new samples appear and recovery is demonstrated.</p>
+
+<p class="note">After manually checking each scenario in the relevant module, select PASS or FAIL here to record it.</p>
+</div>
+
+</div>
+
+<footer>SecureOps | Phase 4 Validation | Synthetic Demo</footer>
+
+<script>
+const results = {1:null,2:null,3:null,4:null};
+
+const names = {
+1:"Normal",
+2:"High Load",
+3:"Outage",
+4:"Recovery"
+};
+
+function log(message){
+const entry=document.createElement("div");
+entry.textContent=new Date().toLocaleTimeString()+" - "+message;
+document.getElementById("logs").prepend(entry);
+}
+
+function recordTest(){
+
+const id=Number(document.getElementById("scenario").value);
+const result=document.getElementById("result").value;
+
+results[id]=result;
+
+const cell=document.getElementById("r"+id);
+
+cell.innerHTML=result==="PASS"
+? '<span class="badge pass">PASS</span>'
+: '<span class="badge fail">FAIL</span>';
+
+log(names[id]+" scenario recorded: "+result);
+
+updateSummary();
+}
+
+function updateSummary(){
+
+const completed=Object.values(results).filter(v=>v!==null).length;
+const passed=Object.values(results).filter(v=>v==="PASS").length;
+const failed=Object.values(results).filter(v=>v==="FAIL").length;
+
+document.getElementById("completed").textContent=completed+" / 4";
+document.getElementById("passed").textContent=passed;
+document.getElementById("failed").textContent=failed;
+
+const status=document.getElementById("status");
+
+if(completed===0){
+status.textContent="PENDING";
+}else if(completed===4 && failed===0){
+status.textContent="ALL PASSED";
+}else if(failed>0){
+status.textContent="CHECK TESTS";
+}else{
+status.textContent="IN PROGRESS";
+}
+}
+
+function resetTests(){
+
+for(let i=1;i<=4;i++){
+results[i]=null;
+document.getElementById("r"+i).innerHTML=
+'<span class="badge pending">PENDING</span>';
+}
+
+document.getElementById("logs").innerHTML="";
+updateSummary();
+log("Validation results reset.");
+}
+
+function downloadReport(){
+
+let report="SECUREOPS VALIDATION REPORT\n";
+report+="Generated: "+new Date().toLocaleString()+"\n\n";
+
+for(let i=1;i<=4;i++){
+report+=names[i]+": "+(results[i]||"NOT TESTED")+"\n";
+}
+
+report+="\nCompleted: "+Object.values(results).filter(v=>v!==null).length+"/4";
+report+="\nPassed: "+Object.values(results).filter(v=>v==="PASS").length;
+report+="\nFailed: "+Object.values(results).filter(v=>v==="FAIL").length;
+
+report+="\n\nThese results are manually recorded test results.";
+report+="\nThe prototype uses synthetic data and simulated operations.";
+
+const blob=new Blob([report],{type:"text/plain"});
+const url=URL.createObjectURL(blob);
+
+const a=document.createElement("a");
+a.href=url;
+a.download="SecureOps_Validation_Report.txt";
+a.click();
+
+URL.revokeObjectURL(url);
+
+log("Validation report downloaded.");
+}
+
+log("Validation Center initialized.");
+</script>
+
+</body>
+</html>

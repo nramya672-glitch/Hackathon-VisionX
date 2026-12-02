@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps Advanced Telemetry</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #101827;
+    color: #e5e7eb;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
+
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-top: 30px;
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.card h2 {
+    color: #38bdf8;
+    font-size: 18px;
+}
+
+.value {
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+.label {
+    color: #94a3b8;
+    margin-top: 8px;
+}
+
+.panel {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 25px;
+}
+
+.chartBox {
+    position: relative;
+    height: 320px;
+}
+
+button {
+    background: #38bdf8;
+    color: #101827;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    margin: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.controls {
+    text-align: center;
+    margin-top: 20px;
+}
+
+#health {
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    padding: 15px;
+}
+
+.good {
+    color: #22c55e;
+}
+
+.warning {
+    color: #f59e0b;
+}
+
+.critical {
+    color: #ef4444;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #64748b;
+}
+
+@media(max-width:600px) {
+    body {
+        padding: 12px;
+    }
+
+    .chartBox {
+        height: 260px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>SecureOps Advanced Telemetry</h1>
+
+<p class="subtitle">
+Real-Time Synthetic Infrastructure Monitoring
+</p>
+
+<div class="grid">
+
+<div class="card">
+<h2>CPU Usage</h2>
+<div class="value" id="cpu">0%</div>
+<div class="label">Processor utilization</div>
+</div>
+
+<div class="card">
+<h2>Memory Usage</h2>
+<div class="value" id="memory">0%</div>
+<div class="label">Memory utilization</div>
+</div>
+
+<div class="card">
+<h2>Disk Usage</h2>
+<div class="value" id="disk">0%</div>
+<div class="label">Storage utilization</div>
+</div>
+
+<div class="card">
+<h2>Bandwidth</h2>
+<div class="value" id="bandwidth">0 Mbps</div>
+<div class="label">Synthetic network traffic</div>
+</div>
+
+<div class="card">
+<h2>Latency</h2>
+<div class="value" id="latency">0 ms</div>
+<div class="label">Synthetic response delay</div>
+</div>
+
+<div class="card">
+<h2>Packet Loss</h2>
+<div class="value" id="packetLoss">0%</div>
+<div class="label">Synthetic lost packets</div>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Network Health</h2>
+
+<div id="health" class="good">
+SYSTEM IDLE
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Resource Usage</h2>
+
+<div class="chartBox">
+<canvas id="resourceChart"></canvas>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Network Performance</h2>
+
+<div class="chartBox">
+<canvas id="networkChart"></canvas>
+</div>
+
+</div>
+
+<div class="controls">
+
+<button onclick="startMonitoring()">
+Start Monitoring
+</button>
+
+<button onclick="simulateIssue()">
+Simulate Issue
+</button>
+
+<button onclick="resetMonitoring()">
+Reset
+</button>
+
+</div>
+
+<footer>
+SecureOps | Advanced Telemetry Prototype | Synthetic Data
+</footer>
+
+</div>
+
+<script>
+
+let timer = null;
+let problem = false;
+
+let count = 0;
+
+const cpuData = [];
+const memoryData = [];
+const diskData = [];
+
+const bandwidthData = [];
+const latencyData = [];
+const lossData = [];
+
+const labels = [];
+
+function random(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+const resourceChart = new Chart(
+    document.getElementById("resourceChart"),
+    {
+        type: "line",
+
+        data: {
+            labels: labels,
+
+            datasets: [
+                {
+                    label: "CPU %",
+                    data: cpuData,
+                    borderWidth: 2
+                },
+                {
+                    label: "Memory %",
+                    data: memoryData,
+                    borderWidth: 2
+                },
+                {
+                    label: "Disk %",
+                    data: diskData,
+                    borderWidth: 2
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            animation: false,
+
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100
+                }
+            }
+        }
+    }
+);
+
+const networkChart = new Chart(
+    document.getElementById("networkChart"),
+    {
+        type: "line",
+
+        data: {
+            labels: labels,
+
+            datasets: [
+                {
+                    label: "Bandwidth Mbps",
+                    data: bandwidthData,
+                    borderWidth: 2
+                },
+                {
+                    label: "Latency ms",
+                    data: latencyData,
+                    borderWidth: 2
+                },
+                {
+                    label: "Packet Loss %",
+                    data: lossData,
+                    borderWidth: 2
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            animation: false
+        }
+    }
+);
+
+function updateMonitoring() {
+
+    let c, m, d, b, l, p;
+
+    if (problem) {
+
+        c = random(82, 98);
+        m = random(80, 96);
+        d = random(80, 96);
+        b = random(150, 250);
+        l = random(150, 300);
+        p = random(3, 10);
+
+    } else {
+
+        c = random(20, 55);
+        m = random(30, 65);
+        d = random(30, 70);
+        b = random(30, 120);
+        l = random(20, 100);
+        p = random(0, 2);
+
+    }
+
+    document.getElementById("cpu").textContent = c + "%";
+    document.getElementById("memory").textContent = m + "%";
+    document.getElementById("disk").textContent = d + "%";
+
+    document.getElementById("bandwidth").textContent =
+        b + " Mbps";
+
+    document.getElementById("latency").textContent =
+        l + " ms";
+
+    document.getElementById("packetLoss").textContent =
+        p + "%";
+
+    const health = document.getElementById("health");
+
+    if (c >= 90 || m >= 90 || l >= 250 || p >= 5) {
+
+        health.textContent = "CRITICAL";
+        health.className = "critical";
+
+    } else if (c >= 75 || m >= 75 || d >= 85 ||
+               l >= 150 || p >= 3) {
+
+        health.textContent = "WARNING";
+        health.className = "warning";
+
+    } else {
+
+        health.textContent = "HEALTHY";
+        health.className = "good";
+    }
+
+    labels.push(++count);
+
+    cpuData.push(c);
+    memoryData.push(m);
+    diskData.push(d);
+
+    bandwidthData.push(b);
+    latencyData.push(l);
+    lossData.push(p);
+
+    if (labels.length > 15) {
+
+        labels.shift();
+
+        cpuData.shift();
+        memoryData.shift();
+        diskData.shift();
+
+        bandwidthData.shift();
+        latencyData.shift();
+        lossData.shift();
+    }
+
+    resourceChart.update();
+    networkChart.update();
+}
+
+function startMonitoring() {
+
+    if (timer) return;
+
+    problem = false;
+
+    updateMonitoring();
+
+    timer = setInterval(updateMonitoring, 2000);
+}
+
+function simulateIssue() {
+
+    problem = true;
+
+    if (!timer) {
+        startMonitoring();
+        problem = true;
+    }
+}
+
+function resetMonitoring() {
+
+    clearInterval(timer);
+
+    timer = null;
+    problem = false;
+    count = 0;
+
+    labels.length = 0;
+
+    cpuData.length = 0;
+    memoryData.length = 0;
+    diskData.length = 0;
+
+    bandwidthData.length = 0;
+    latencyData.length = 0;
+    lossData.length = 0;
+
+    document.getElementById("cpu").textContent = "0%";
+    document.getElementById("memory").textContent = "0%";
+    document.getElementById("disk").textContent = "0%";
+
+    document.getElementById("bandwidth").textContent = "0 Mbps";
+    document.getElementById("latency").textContent = "0 ms";
+    document.getElementById("packetLoss").textContent = "0%";
+
+    document.getElementById("health").textContent = "SYSTEM IDLE";
+    document.getElementById("health").className = "good";
+
+    resourceChart.update();
+    networkChart.update();
+}
+
+</script>
+
+</body>
+</html>

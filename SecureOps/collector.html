@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Live Collector</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 22px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 {
+  margin: 0 0 8px;
+  color: #38bdf8;
+}
+
+header p {
+  color: #94a3b8;
+  margin: 0;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card h3 {
+  margin-top: 0;
+  color: #94a3b8;
+}
+
+.value {
+  font-size: 28px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+.status {
+  font-weight: bold;
+  color: #22c55e;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+.stop {
+  background: #f87171;
+}
+
+.reset {
+  background: #94a3b8;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0b1220;
+  border: 1px solid #334155;
+  padding: 14px;
+  border-radius: 8px;
+  color: #86efac;
+  min-height: 100px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #334155;
+  text-align: left;
+}
+
+th {
+  color: #38bdf8;
+}
+
+.log {
+  height: 240px;
+  overflow-y: auto;
+  background: #0b1220;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.log p {
+  border-bottom: 1px solid #263449;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+.small {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #14532d;
+  color: #86efac;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+@media(max-width:600px) {
+  .container {
+    padding: 12px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps — Live Collector</h1>
+  <p>Phase 3 | Synthetic telemetry collector prototype</p>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Collector ID</h3>
+      <div class="value">COL-LOCAL-01</div>
+    </div>
+
+    <div class="card">
+      <h3>Collector Status</h3>
+      <div id="collectorStatus" class="status">STOPPED</div>
+    </div>
+
+    <div class="card">
+      <h3>Samples Collected</h3>
+      <div id="sampleCount" class="value">0</div>
+    </div>
+
+    <div class="card">
+      <h3>Last Sample</h3>
+      <div id="lastSample" class="small">No sample yet</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Collector Controls</h3>
+
+    <button id="startBtn">Start Collector</button>
+    <button id="stopBtn" class="stop">Stop Collector</button>
+    <button id="resetBtn" class="reset">Reset</button>
+
+    <p class="small">
+      The collector generates synthetic readings automatically.
+    </p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>CPU Usage</h3>
+      <div id="cpu" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Memory Usage</h3>
+      <div id="memory" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Network Usage</h3>
+      <div id="network" class="value">-- Mbps</div>
+    </div>
+
+    <div class="card">
+      <h3>Collection Delay</h3>
+      <div id="delay" class="value">-- ms</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Latest Local Raw Sample</h3>
+    <pre id="rawData">Waiting for collector...</pre>
+    <p class="small">
+      This sample is generated locally by this demo.
+      No external transmission is performed.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Collector History</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>CPU</th>
+          <th>Memory</th>
+          <th>Network</th>
+          <th>Delay</th>
+        </tr>
+      </thead>
+
+      <tbody id="history"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Collector Event Logs</h3>
+    <div id="logs" class="log"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps Prototype | Synthetic telemetry only
+</footer>
+
+<script>
+let running = false;
+let timer = null;
+let count = 0;
+let historyData = [];
+
+const $ = id => document.getElementById(id);
+
+function log(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(p);
+}
+
+function generateSample() {
+
+  const cpu = Math.floor(Math.random() * 36) + 20;
+  const memory = Math.floor(Math.random() * 36) + 30;
+  const network = Math.floor(Math.random() * 80) + 20;
+
+  const start = performance.now();
+
+  const rawSample = {
+    collectorId: "COL-LOCAL-01",
+    timestamp: new Date().toISOString(),
+    cpuUsage: cpu,
+    memoryUsage: memory,
+    networkMbps: network,
+    source: "synthetic"
+  };
+
+  const delay = Math.round(performance.now() - start);
+
+  count++;
+
+  $("cpu").textContent = cpu + "%";
+  $("memory").textContent = memory + "%";
+  $("network").textContent = network + " Mbps";
+  $("delay").textContent = delay + " ms";
+
+  $("sampleCount").textContent = count;
+
+  $("lastSample").textContent =
+    new Date(rawSample.timestamp).toLocaleTimeString();
+
+  $("rawData").textContent =
+    JSON.stringify(rawSample, null, 2);
+
+  historyData.unshift({
+    time: new Date(rawSample.timestamp).toLocaleTimeString(),
+    cpu,
+    memory,
+    network,
+    delay
+  });
+
+  historyData = historyData.slice(0, 15);
+
+  renderHistory();
+
+  log("Telemetry sample collected successfully.");
+}
+
+function renderHistory() {
+  $("history").innerHTML = "";
+
+  historyData.forEach(item => {
+
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${item.time}</td>
+      <td>${item.cpu}%</td>
+      <td>${item.memory}%</td>
+      <td>${item.network} Mbps</td>
+      <td>${item.delay} ms</td>
+    `;
+
+    $("history").appendChild(row);
+  });
+}
+
+function startCollector() {
+
+  if (running) return;
+
+  running = true;
+
+  $("collectorStatus").textContent = "RUNNING";
+  $("collectorStatus").style.color = "#22c55e";
+
+  log("Collector started.");
+
+  generateSample();
+
+  timer = setInterval(generateSample, 1000);
+}
+
+function stopCollector() {
+
+  if (!running) return;
+
+  running = false;
+
+  clearInterval(timer);
+
+  $("collectorStatus").textContent = "STOPPED";
+  $("collectorStatus").style.color = "#f87171";
+
+  log("Collector stopped.");
+}
+
+function resetCollector() {
+
+  stopCollector();
+
+  count = 0;
+  historyData = [];
+
+  $("sampleCount").textContent = "0";
+  $("lastSample").textContent = "No sample yet";
+
+  $("cpu").textContent = "--%";
+  $("memory").textContent = "--%";
+  $("network").textContent = "-- Mbps";
+  $("delay").textContent = "-- ms";
+
+  $("rawData").textContent = "Waiting for collector...";
+  $("history").innerHTML = "";
+  $("logs").innerHTML = "";
+
+  log("Collector reset.");
+
+}
+
+$("startBtn").addEventListener("click", startCollector);
+$("stopBtn").addEventListener("click", stopCollector);
+$("resetBtn").addEventListener("click", resetCollector);
+
+log("Collector module loaded.");
+</script>
+
+</body>
+</html>

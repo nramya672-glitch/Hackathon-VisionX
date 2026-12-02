@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Egress Proof</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+header {
+  padding: 25px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 { margin: 0 0 8px; color: #38bdf8; }
+header p { color: #94a3b8; margin: 0; }
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.card h3 { margin-top: 0; color: #38bdf8; }
+
+.value {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.green { color: #4ade80; }
+.red { color: #f87171; }
+.yellow { color: #facc15; }
+
+button {
+  background: #0284c7;
+  color: white;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 5px;
+  font-weight: bold;
+}
+
+button:hover { background: #0369a1; }
+
+pre {
+  background: #0b1220;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  color: #4ade80;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log {
+  max-height: 220px;
+  overflow-y: auto;
+  background: #0b1220;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.log div {
+  padding: 8px;
+  border-bottom: 1px solid #263449;
+  font-size: 13px;
+}
+
+.notice {
+  border: 1px solid #facc15;
+  background: #29251a;
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 18px;
+}
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  padding: 20px;
+}
+
+@media(max-width:600px) {
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps</h1>
+  <p>Egress Proof & Performance Monitoring</p>
+</header>
+
+<div class="container">
+
+  <div class="notice">
+    DEMO MODE: All records are synthetic.
+    External transmission is disabled.
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Transmission Status</h3>
+      <div class="value green" id="transmission">BLOCKED</div>
+      <p>External sending disabled</p>
+    </div>
+
+    <div class="card">
+      <h3>Samples Processed</h3>
+      <div class="value" id="samples">0</div>
+      <p>Local demo records</p>
+    </div>
+
+    <div class="card">
+      <h3>Last Processing Time</h3>
+      <div class="value" id="latency">--</div>
+      <p>Local processing measurement</p>
+    </div>
+
+    <div class="card">
+      <h3>Approved Payload Size</h3>
+      <div class="value" id="payloadSize">0 B</div>
+      <p>Prepared JSON payload</p>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Egress Proof Panel</h3>
+    <p>Approved data prepared for the simulated destination:</p>
+
+    <pre id="payload">No payload generated yet.</pre>
+
+    <p id="proof" class="green">
+      No external data has been transmitted.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Privacy Filter Proof</h3>
+
+    <p><strong>Approved fields:</strong></p>
+    <pre id="approved">Waiting for sample...</pre>
+
+    <p><strong>Excluded demo fields:</strong></p>
+    <pre id="excluded">Waiting for sample...</pre>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Processing Performance</h3>
+
+      <p>Processing duration:</p>
+      <div class="value" id="processingTime">--</div>
+
+      <p>Payload bytes:</p>
+      <div class="value" id="bytes">0</div>
+
+      <p>Average local processing time:</p>
+      <div class="value" id="average">--</div>
+    </div>
+
+    <div class="card">
+      <h3>Audit Status</h3>
+      <div class="value green">LOCAL</div>
+      <p>Audit entries are displayed in this browser session.</p>
+
+      <p>Data transmission:</p>
+      <div class="value red">DISABLED</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Controls</h3>
+
+    <button onclick="generateProof()">Generate Egress Proof</button>
+    <button onclick="resetSystem()">Reset</button>
+  </div>
+
+  <div class="card">
+    <h3>Local Audit Log</h3>
+    <div class="log" id="logs"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps | Synthetic Data | Egress Simulation Only
+</footer>
+
+<script>
+let sampleCount = 0;
+let processingTimes = [];
+
+const $ = id => document.getElementById(id);
+
+function log(message) {
+  const entry = document.createElement("div");
+  entry.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(entry);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  return (bytes / 1024).toFixed(2) + " KB";
+}
+
+function generateProof() {
+
+  // Synthetic local record
+  const rawData = {
+    collectorId: "COL-DEMO-01",
+    timestamp: new Date().toISOString(),
+    cpuUsage: Math.floor(Math.random() * 50) + 30,
+    memoryUsage: Math.floor(Math.random() * 50) + 30,
+    networkMbps: Math.floor(Math.random() * 100) + 20,
+
+    demoEmail: "demo@example.com",
+    demoSecret: "DEMO_SECRET_123",
+    demoPassword: "DEMO_PASSWORD"
+  };
+
+  const start = performance.now();
+
+  // Allow-list: only these fields are included
+  const allowedFields = [
+    "collectorId",
+    "timestamp",
+    "cpuUsage",
+    "memoryUsage",
+    "networkMbps"
+  ];
+
+  const approvedPayload = {};
+
+  allowedFields.forEach(field => {
+    approvedPayload[field] = rawData[field];
+  });
+
+  const excludedFields = [
+    "demoEmail",
+    "demoSecret",
+    "demoPassword"
+  ];
+
+  // Processing is local and synchronous
+  const json = JSON.stringify(approvedPayload, null, 2);
+  const byteSize = new TextEncoder().encode(json).length;
+
+  const end = performance.now();
+  const duration = end - start;
+
+  sampleCount++;
+  processingTimes.push(duration);
+
+  const averageTime =
+    processingTimes.reduce((sum, value) => sum + value, 0)
+    / processingTimes.length;
+
+  // Update dashboard
+  $("samples").textContent = sampleCount;
+  $("latency").textContent = duration.toFixed(3) + " ms";
+  $("processingTime").textContent = duration.toFixed(3) + " ms";
+  $("payloadSize").textContent = formatBytes(byteSize);
+  $("bytes").textContent = byteSize;
+  $("average").textContent = averageTime.toFixed(3) + " ms";
+
+  $("payload").textContent = json;
+
+  $("approved").textContent = allowedFields.join(", ");
+
+  $("excluded").textContent = excludedFields.join(", ");
+
+  $("proof").textContent =
+    "Payload prepared locally. External transmission was not performed.";
+
+  $("proof").className = "green";
+
+  log("Synthetic sample generated.");
+
+  log("Allow-list filtering completed.");
+
+  log("Sensitive demo fields excluded.");
+
+  log("Approved payload prepared.");
+
+  log("Payload size measured: " + byteSize + " bytes.");
+
+  log("Local processing duration measured.");
+
+  log("External transmission remains disabled.");
+}
+
+function resetSystem() {
+
+  sampleCount = 0;
+  processingTimes = [];
+
+  $("samples").textContent = "0";
+  $("latency").textContent = "--";
+  $("processingTime").textContent = "--";
+  $("payloadSize").textContent = "0 B";
+  $("bytes").textContent = "0";
+  $("average").textContent = "--";
+
+  $("payload").textContent = "No payload generated yet.";
+  $("approved").textContent = "Waiting for sample...";
+  $("excluded").textContent = "Waiting for sample...";
+
+  $("proof").textContent =
+    "No external data has been transmitted.";
+
+  $("proof").className = "green";
+
+  $("logs").innerHTML = "";
+
+  log("Demo dashboard reset.");
+}
+
+log("Egress Proof module initialized.");
+log("External transmission is disabled.");
+</script>
+
+</body>
+</html>

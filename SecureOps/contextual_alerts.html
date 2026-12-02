@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureOps - Contextual Alerts</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+header {
+  background: #1e293b;
+  padding: 22px;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 {
+  margin: 0 0 8px;
+  color: #38bdf8;
+}
+
+header p { margin: 0; color: #94a3b8; }
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+h3 { color: #94a3b8; margin-top: 0; }
+
+.value {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+button {
+  padding: 12px 16px;
+  margin: 5px;
+  border: 0;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+button:hover { opacity: .85; }
+
+.problem { background: #f59e0b; }
+.outage { background: #f87171; }
+.reset { background: #94a3b8; }
+
+.small { color: #94a3b8; font-size: 13px; }
+
+.log {
+  background: #0b1220;
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.log p {
+  border-bottom: 1px solid #263449;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #334155;
+  text-align: left;
+}
+
+th { color: #38bdf8; }
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+}
+
+@media(max-width:600px) {
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SecureOps — Contextual Alerts</h1>
+  <p>Phase 3 | Context-based detection, outage and noise reduction</p>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Collector</h3>
+      <div class="value">COL-LOCAL-01</div>
+    </div>
+
+    <div class="card">
+      <h3>Stream Status</h3>
+      <div id="stream" class="value">STOPPED</div>
+    </div>
+
+    <div class="card">
+      <h3>Health</h3>
+      <div id="health" class="value">UNKNOWN</div>
+    </div>
+
+    <div class="card">
+      <h3>Active Alert Groups</h3>
+      <div id="activeAlerts" class="value">0</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Simulation Controls</h3>
+
+    <button id="startBtn">Start Monitoring</button>
+    <button id="issueBtn" class="problem">Simulate High Load</button>
+    <button id="outageBtn" class="outage">Simulate Outage</button>
+    <button id="resetBtn" class="reset">Reset</button>
+
+    <p class="small">
+      All scenarios use synthetic readings.
+      Alerts are grouped to reduce repetitive notifications.
+    </p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>CPU</h3>
+      <div id="cpu" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Memory</h3>
+      <div id="memory" class="value">--%</div>
+    </div>
+
+    <div class="card">
+      <h3>Latency</h3>
+      <div id="latency" class="value">-- ms</div>
+    </div>
+
+    <div class="card">
+      <h3>Packet Loss</h3>
+      <div id="packet" class="value">--%</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Alert Rules</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Condition</th>
+          <th>Rule</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td>High Resource Load</td>
+          <td>CPU or memory >= 85%</td>
+        </tr>
+
+        <tr>
+          <td>Network Degradation</td>
+          <td>Latency >= 200 ms or packet loss >= 5%</td>
+        </tr>
+
+        <tr>
+          <td>Combined Problem</td>
+          <td>Two or more issue indicators together</td>
+        </tr>
+
+        <tr>
+          <td>Collector Outage</td>
+          <td>No telemetry for 5 seconds</td>
+        </tr>
+
+        <tr>
+          <td>Noise Reduction</td>
+          <td>Group repeated alerts while the same incident is active</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Current Alert Explanation</h3>
+    <div id="explanation" class="small">
+      No active alert.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Alert History</h3>
+    <div id="alertHistory" class="log"></div>
+  </div>
+
+  <div class="card">
+    <h3>System Event Logs</h3>
+    <div id="logs" class="log"></div>
+  </div>
+
+</div>
+
+<footer>
+  SecureOps | Synthetic scenarios | No external operations
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let running = false;
+let scenario = "normal";
+let timer = null;
+let freshnessTimer = null;
+let lastSample = null;
+
+let activeGroups = {};
+let alertCount = 0;
+let previousHealth = "UNKNOWN";
+
+function log(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("logs").prepend(p);
+}
+
+function alertLog(message) {
+  const p = document.createElement("p");
+  p.textContent = new Date().toLocaleTimeString() + " - " + message;
+  $("alertHistory").prepend(p);
+}
+
+function updateHealth(state) {
+
+  $("health").textContent = state;
+
+  if (state === "HEALTHY") {
+    $("health").style.color = "#22c55e";
+  } else if (state === "WARNING") {
+    $("health").style.color = "#f59e0b";
+  } else if (state === "CRITICAL") {
+    $("health").style.color = "#f87171";
+  } else {
+    $("health").style.color = "#94a3b8";
+  }
+
+  if (state !== previousHealth) {
+    log("Health changed to " + state);
+    previousHealth = state;
+  }
+}
+
+function createOrUpdateGroup(key, title, explanation) {
+
+  if (!activeGroups[key]) {
+
+    activeGroups[key] = {
+      title,
+      explanation,
+      startedAt: new Date().toISOString()
+    };
+
+    alertCount++;
+
+    alertLog("NEW GROUP: " + title);
+
+    log("New alert group created: " + title);
+
+  } else {
+
+    // Update the existing group without creating repeated alerts.
+    activeGroups[key].explanation = explanation;
+
+    log("Existing alert group updated: " + title);
+  }
+
+  renderGroups();
+}
+
+function resolveGroup(key, title) {
+
+  if (activeGroups[key]) {
+
+    delete activeGroups[key];
+
+    alertCount++;
+
+    alertLog("RESOLVED: " + title);
+
+    log("Alert group resolved: " + title);
+
+    renderGroups();
+  }
+}
+
+function renderGroups() {
+
+  const keys = Object.keys(activeGroups);
+
+  $("activeAlerts").textContent = keys.length;
+
+  $("explanation").innerHTML = "";
+
+  if (keys.length === 0) {
+
+    $("explanation").textContent = "No active alert.";
+
+    return;
+  }
+
+  keys.forEach(key => {
+
+    const item = activeGroups[key];
+
+    const box = document.createElement("div");
+
+    box.style.padding = "12px";
+    box.style.margin = "10px 0";
+    box.style.borderLeft = "4px solid #f59e0b";
+    box.style.background = "#0b1220";
+    box.style.borderRadius = "6px";
+
+    const heading = document.createElement("strong");
+    heading.textContent = item.title;
+
+    const details = document.createElement("p");
+    details.textContent = item.explanation;
+
+    const time = document.createElement("p");
+    time.className = "small";
+    time.textContent = "Started: " +
+      new Date(item.startedAt).toLocaleTimeString();
+
+    box.appendChild(heading);
+    box.appendChild(details);
+    box.appendChild(time);
+
+    $("explanation").appendChild(box);
+  });
+}
+
+function analyze(cpu, memory, latency, packetLoss) {
+
+  const resourceProblem =
+    cpu >= 85 || memory >= 85;
+
+  const networkProblem =
+    latency >= 200 || packetLoss >= 5;
+
+  const combinedProblem =
+    resourceProblem && networkProblem;
+
+  if (combinedProblem) {
+
+    createOrUpdateGroup(
+      "combined",
+      "Combined Resource and Network Issue",
+      "CPU or memory is elevated and network latency or packet loss is also elevated. Multiple indicators suggest a broader simulated performance issue."
+    );
+
+  } else {
+
+    resolveGroup(
+      "combined",
+      "Combined Resource and Network Issue"
+    );
+  }
+
+  if (resourceProblem) {
+
+    createOrUpdateGroup(
+      "resource",
+      "High Resource Load",
+      "CPU is " + cpu + "% and memory is " +
+      memory + "%. At least one resource is at or above 85%."
+    );
+
+  } else {
+
+    resolveGroup("resource", "High Resource Load");
+  }
+
+  if (networkProblem) {
+
+    createOrUpdateGroup(
+      "network",
+      "Network Degradation",
+      "Latency is " + latency + " ms and packet loss is " +
+      packetLoss + "%. At least one network indicator crossed its threshold."
+    );
+
+  } else {
+
+    resolveGroup("network", "Network Degradation");
+  }
+
+  if (resourceProblem || networkProblem) {
+
+    updateHealth(combinedProblem ? "CRITICAL" : "WARNING");
+
+  } else {
+
+    updateHealth("HEALTHY");
+  }
+}
+
+function generateSample() {
+
+  if (!running || scenario === "outage") return;
+
+  let cpu, memory, latency, packetLoss;
+
+  if (scenario === "highload") {
+
+    cpu = Math.floor(Math.random() * 10) + 88;
+    memory = Math.floor(Math.random() * 10) + 86;
+    latency = Math.floor(Math.random() * 100) + 210;
+    packetLoss = Math.floor(Math.random() * 6) + 5;
+
+  } else {
+
+    cpu = Math.floor(Math.random() * 36) + 20;
+    memory = Math.floor(Math.random() * 36) + 30;
+    latency = Math.floor(Math.random() * 100) + 20;
+    packetLoss = Math.floor(Math.random() * 3);
+  }
+
+  lastSample = Date.now();
+
+  $("cpu").textContent = cpu + "%";
+  $("memory").textContent = memory + "%";
+  $("latency").textContent = latency + " ms";
+  $("packet").textContent = packetLoss + "%";
+
+  $("stream").textContent = "RUNNING";
+  $("stream").style.color = "#22c55e";
+
+  analyze(cpu, memory, latency, packetLoss);
+
+  log("Telemetry received and analyzed.");
+}
+
+function checkFreshness() {
+
+  if (lastSample === null) {
+
+    updateHealth("UNKNOWN");
+    return;
+  }
+
+  const age = Date.now() - lastSample;
+
+  if (age > 5000) {
+
+    running = false;
+
+    clearInterval(timer);
+    timer = null;
+
+    $("stream").textContent = "OFFLINE";
+    $("stream").style.color = "#f87171";
+
+    updateHealth("UNKNOWN");
+
+    createOrUpdateGroup(
+      "outage",
+      "Collector Outage",
+      "No telemetry has been received for more than 5 seconds. Collector availability is unknown."
+    );
+
+    resolveGroup("resource", "High Resource Load");
+    resolveGroup("network", "Network Degradation");
+    resolveGroup("combined", "Combined Resource and Network Issue");
+
+  } else {
+
+    resolveGroup("outage", "Collector Outage");
+  }
+}
+
+function startMonitoring() {
+
+  if (running) return;
+
+  running = true;
+  scenario = "normal";
+
+  log("Monitoring started.");
+
+  generateSample();
+
+  timer = setInterval(generateSample, 1000);
+}
+
+function simulateHighLoad() {
+
+  if (!running) {
+    startMonitoring();
+  }
+
+  scenario = "highload";
+
+  log("Synthetic high-load scenario activated.");
+
+  generateSample();
+}
+
+function simulateOutage() {
+
+  if (!running) {
+    startMonitoring();
+  }
+
+  scenario = "outage";
+
+  log("Synthetic collector outage activated.");
+
+  clearInterval(timer);
+  timer = null;
+
+  // Stop incoming samples. Freshness checker will detect the outage.
+}
+
+function resetSystem() {
+
+  running = false;
+  scenario = "normal";
+
+  clearInterval(timer);
+  timer = null;
+
+  lastSample = null;
+  activeGroups = {};
+  alertCount = 0;
+  previousHealth = "UNKNOWN";
+
+  $("stream").textContent = "STOPPED";
+  $("stream").style.color = "#94a3b8";
+
+  $("cpu").textContent = "--%";
+  $("memory").textContent = "--%";
+  $("latency").textContent = "-- ms";
+  $("packet").textContent = "--%";
+
+  $("health").textContent = "UNKNOWN";
+  $("health").style.color = "#94a3b8";
+
+  $("activeAlerts").textContent = "0";
+
+  $("logs").innerHTML = "";
+  $("alertHistory").innerHTML = "";
+  $("explanation").textContent = "No active alert.";
+
+  log("System reset.");
+}
+
+$("startBtn").addEventListener("click", startMonitoring);
+$("issueBtn").addEventListener("click", simulateHighLoad);
+$("outageBtn").addEventListener("click", simulateOutage);
+$("resetBtn").addEventListener("click", resetSystem);
+
+freshnessTimer = setInterval(checkFreshness, 1000);
+
+log("Contextual alert module loaded.");
+</script>
+
+</body>
+</html>
